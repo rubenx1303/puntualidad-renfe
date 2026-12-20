@@ -8,9 +8,17 @@ models:
         data_tests:
           - not_null: {config: {severity: warn}}
       - name: capturado
+        data_tests: [not_null]
+      - name: red
         data_tests:
-          - not_null
-  - name: brz_horario
+          - accepted_values:
+              arguments: {values: [cercanias, ld]}
+  - name: brz_horario_cercanias
+    columns:
+      - name: arrival_time
+        data_tests:
+          - not_null: {config: {severity: warn}}
+  - name: brz_horario_ld
     columns:
       - name: arrival_time
         data_tests:

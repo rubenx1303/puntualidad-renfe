@@ -1,0 +1,8 @@
+codigo,servicio,categoria,color,orden
+AVE,AVE,Alta velocidad,#6b2c91,1
+AVLO,Avlo,Alta velocidad,#b8327e,2
+AVE EUROMED,Euromed,Alta velocidad,#1f6fb2,3
+AVANT,Avant,Media distancia,#d9731a,4
+AVANT EXP,Avant Exprés,Media distancia,#a8540f,5
+INTERCITY,Intercity,Larga distancia,#0f766e,6
+REGIONAL,Regional,Media distancia,#64748b,7

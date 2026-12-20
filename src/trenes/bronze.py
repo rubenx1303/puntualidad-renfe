@@ -14,7 +14,7 @@ import requests
 from . import config
 
 SESSION = requests.Session()
-SESSION.headers["User-Agent"] = "cercanias-madrid (proyecto de portfolio, datos abiertos)"
+SESSION.headers["User-Agent"] = "puntualidad-renfe (proyecto de portfolio, datos abiertos)"
 
 
 def now_utc() -> str:
@@ -46,7 +46,7 @@ def download(url: str, params: dict | None = None, suffix: str = "") -> Path:
 def _write(con: duckdb.DuckDBPyConnection, select_sql: str, target: Path) -> int:
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".parquet.tmp")
-    con.execute(f"COPY ({select_sql}) TO '{tmp.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
+    con.execute(f"COPY ({select_sql}) TO '{tmp.as_posix()}' (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 19)")
     tmp.replace(target)
     return con.execute(f"SELECT count(*) FROM read_parquet('{target.as_posix()}')").fetchone()[0]
 

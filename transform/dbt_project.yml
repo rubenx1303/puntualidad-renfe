@@ -1,8 +1,9 @@
-name: cercanias
+name: trenes
 version: "1.0.0"
-profile: cercanias
+profile: trenes
 
 model-paths: ["models"]
+seed-paths: ["seeds"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
 
@@ -11,11 +12,12 @@ flags:
 
 vars:
   zona: "Europe/Madrid"
-  umbral_puntual_min: 3   # un tren es puntual si llega con menos de 3 minutos de retraso
+  umbral_cercanias_min: 3   # Cercanías: puntual si llega con menos de 3 minutos de retraso
+  umbral_ld_min: 5          # AVE, Larga y Media Distancia: menos de 5 minutos
   retraso_max_min: 300    # más de 5 horas de retraso es un error del dato, no un retraso
 
 models:
-  cercanias:
+  trenes:
     bronze:
       +schema: bronze
       +materialized: view
@@ -25,3 +27,13 @@ models:
     gold:
       +schema: gold
       +materialized: table
+
+seeds:
+  trenes:
+    +schema: ref
+    nucleos:
+      +column_types:
+        codigo: varchar
+        lat: double
+        lon: double
+        zoom: double

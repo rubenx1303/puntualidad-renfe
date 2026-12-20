@@ -3,82 +3,109 @@ import streamlit as st
 import datos
 import ui
 
-FLUJO = """
-<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid #e5e5e0;border-radius:6px;background:#fff;overflow:hidden">
-{celdas}
-</div>
-"""
-CELDA = ('<div style="padding:14px 16px;border-right:1px solid #e5e5e0">'
-         '<div style="font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:{c};font-weight:800">{t}</div>'
-         '<div style="font-family:\'Overpass Mono\',monospace;font-size:1.2rem;font-weight:700;margin:4px 0 2px;white-space:nowrap">{n}</div>'
-         '<div style="font-size:.82rem;color:#6b7280;line-height:1.35">{d}</div></div>')
+ui.cabecera("Cómo funciona", "Del tiempo real de Renfe a la puntualidad",
+            "Renfe publica dónde está cada tren ahora mismo, pero no guarda el histórico ni la puntualidad. "
+            "Este pipeline la construye con datos abiertos, Python, DuckDB, dbt y GitHub Actions, sin coste.")
 
-
-def pagina():
-    ui.banda("Cómo funciona", "Del tiempo real de Renfe a la puntualidad de cada línea",
-             "Renfe publica dónde está cada tren y cuándo llegará a su próxima estación, pero no guarda el "
-             "histórico ni dice cuánto se retrasa. Este pipeline lo construye.")
-    if not datos.hay_base():
-        ui.sin_datos()
-        return
-
+n = {}
+if datos.hay_base():
     n = datos.sql("""SELECT
-        (SELECT count(DISTINCT feed_ts) FROM bronze.brz_viajes_rt) fotos,
-        (SELECT count(*) FROM bronze.brz_viajes_rt) brz,
-        (SELECT count(*) FROM silver.slv_horario) horario,
-        (SELECT count(*) FROM silver.slv_observaciones) obs,
-        (SELECT count(*) FROM gold.gld_puntualidad_linea_dia) oro""").iloc[0]
-    celdas = [("#374151", "Fuentes", "3", "ficheros de Renfe: tiempo real, horario oficial y avisos"),
-              ("#9a5b23", "Bronce", ui.miles(n.brz), f"filas de {ui.miles(n.fotos)} fotos, tal cual llegan"),
-              ("#64748b", "Plata", ui.miles(n.obs), f"llegadas con su retraso, cruzadas con {ui.miles(n.horario)} paradas programadas"),
-              ("#a87b12", "Oro", ui.miles(n.oro), "filas línea × día, más franjas y estaciones"),
-              ("#b91c1c", "Uso", "2", "salidas: este panel y Power BI Desktop sobre data/gold")]
-    st.html(FLUJO.format(celdas="".join(CELDA.format(c=c, t=t, n=v, d=d) for c, t, v, d in celdas)))
+        (SELECT count(DISTINCT capturado) FROM bronze.brz_viajes_rt) AS fotos,
+        (SELECT count(*) FROM bronze.brz_viajes_rt) + (SELECT count(*) FROM bronze.brz_posiciones) AS bronce,
+        (SELECT count(*) FROM silver.slv_horario) AS horario,
+        (SELECT count(*) FROM silver.slv_observaciones) AS plata,
+        (SELECT count(*) FROM gold.gld_puntualidad_linea_dia) + (SELECT count(*) FROM gold.gld_trenes_dia) AS oro
+    """).iloc[0].to_dict()
 
-    ui.paso(1, "Una foto cada 10 minutos")
-    st.markdown("GitHub Actions lanza un script de Python que descarga tres ficheros de Renfe: **trip_updates** "
-                "(cada tren, su próxima parada y la hora prevista), **vehicle_positions** (dónde está) y **alerts** "
-                "(incidencias). Cubren toda España; Madrid se separa después. Cada foto se guarda 3 días como "
-                "*artifact* de GitHub, sin ensuciar el repositorio.")
-    ui.fabric("un Data Pipeline programado con una actividad Copy data.")
+paradas = [
+    ("#8b93a3", "Renfe", "5 ficheros abiertos: tiempo real de Cercanías y de AVE/LD, posiciones y avisos"),
+    ("#8b93a3", "Fotos", f"cada 10 min en GitHub Actions · {ui.miles(n.get('fotos'))} guardadas"),
+    ("#b87333", "Bronce", f"Parquet, un fichero por día · {ui.miles(n.get('bronce'))} filas"),
+    ("#c0c7d2", "Plata", f"retraso de cada llegada · {ui.miles(n.get('plata'))} llegadas"),
+    ("#e2b53b", "Oro", f"puntualidad por línea, hora y estación · {ui.miles(n.get('oro'))} filas"),
+    ("#ffb81c", "Panel", "este panel o Power BI Desktop sobre data/gold"),
+]
+st.html('<div class="tr-metro">' + "".join(
+    f'<div class="tr-parada" style="--c:{c}"><div class="bola"></div><div class="n">{t}</div>'
+    f'<div class="d">{ui.e(d)}</div></div>' for c, t, d in paradas) + "</div>")
 
-    ui.paso(2, "Bronce: cada noche, un fichero por día")
-    st.markdown("Otro workflow junta las fotos del día en Parquet (unos cientos de KB) y descarga el **horario "
-                "oficial** (GTFS, 15 MB, cambia a menudo) para guardar solo el de Madrid. Se escribe tal cual "
-                "llega: si algo falla después, todo se reconstruye desde aquí.")
-    ui.fabric("la carpeta Files del lakehouse.")
+st.subheader("Paso a paso")
+a, b = st.columns(2, gap="large")
+with a:
+    ui.nota("Un workflow de GitHub Actions lanza cada 10 minutos un script de Python <b>sin dependencias</b> "
+            "que descarga los cinco ficheros de Renfe y los guarda comprimidos (unos 15 KB) como "
+            "<i>artifact</i>, que GitHub borra a los 3 días. Así el repositorio no se llena de fotos sueltas.",
+            "1 · Fotos", "#8b93a3")
+    ui.nota("Cada noche otro workflow junta las fotos del día en un Parquet por día, descarga los dos "
+            "horarios oficiales (Cercanías y AVE/LD, unos 16 MB) y guarda el de cada fecha. Todo tal cual "
+            "llega: si algo falla después, se reconstruye desde aquí.", "2 · Bronce", "#b87333")
+with b:
+    ui.nota("dbt cruza cada foto con el horario: qué tren es, de qué día y qué parada le toca. Se queda la "
+            "última predicción antes de llegar y calcula el retraso. 34 tests vigilan que no haya duplicados, "
+            "estaciones fuera de España o retrasos imposibles.", "3 · Plata", "#c0c7d2")
+    ui.nota("Tablas listas para usar: puntualidad por línea y día, por hora, por estación, por corredor de "
+            "AVE, cada tren con su peor retraso y dónde estaba cada uno en la última foto. Se exportan a "
+            "<span class='tr-cod'>data/gold</span> en Parquet y CSV.", "4 · Oro", "#e2b53b")
 
-    ui.paso(3, "Plata: calcular el retraso")
-    st.markdown("Renfe no da el retraso: hay que calcularlo. Para cada tren y parada se toma la **última "
-                "predicción** antes de llegar y se resta la **hora programada** de esa parada en el horario.")
-    ej = datos.sql("""SELECT o.linea, o.tren, p.estacion, o.hora_programada, o.hora_prevista, o.retraso_min, o.capturado
-                      FROM silver.slv_observaciones o JOIN silver.slv_paradas p USING (stop_id)
-                      ORDER BY o.retraso_min DESC LIMIT 1""")
+st.subheader("Un dato real, de principio a fin")
+if datos.hay_base():
+    ej = datos.sql("""SELECT o.red, l.linea, l.color, l.grupo, o.tren, e.nombre, o.hora_programada, o.hora_prevista,
+            o.capturado, o.retraso_min
+        FROM silver.slv_observaciones o JOIN silver.slv_lineas l USING (red, linea_id)
+        JOIN silver.slv_estaciones e USING (stop_id)
+        WHERE o.retraso_min BETWEEN 4 AND 45 AND o.antelacion_min BETWEEN 0 AND 30
+        ORDER BY o.red = 'ld', l.grupo = 'Madrid' DESC, o.retraso_min DESC LIMIT 1""")
+    ld = datos.sql("""SELECT l.linea, l.recorrido, o.tren, e.nombre, o.hora_programada, o.capturado, o.retraso_min
+        FROM silver.slv_observaciones o JOIN silver.slv_lineas l USING (red, linea_id)
+        JOIN silver.slv_estaciones e USING (stop_id)
+        WHERE o.red = 'ld' AND o.retraso_min BETWEEN 10 AND 90 ORDER BY o.retraso_min DESC LIMIT 1""")
+    a, b = st.columns(2, gap="large")
     if len(ej):
         r = ej.iloc[0]
-        ui.nota(f"Ejemplo real: tren <b>{r.tren}</b> de la <b>{r.linea}</b> en <b>{ui.e(r.estacion)}</b>. "
-                f"Programado a las <b>{r.hora_programada:%H:%M}</b>; a las {r.capturado:%H:%M} Renfe preveía que "
-                f"llegaría a las <b>{r.hora_prevista:%H:%M}</b>: <b>{ui.num(r.retraso_min, 0)} minutos</b> de retraso.")
-    st.markdown("Lo difícil son los datos sucios de verdad, que el SQL resuelve:\n"
-                "- Textos y cabeceras rellenos de espacios; en `trips.txt` 4 de cada 10 trenes de Madrid llevan el "
-                "identificador con espacios y no cruzaban con sus paradas.\n"
-                "- Horas que pasan de las 24:00 (`25:09:00` es la 1:09 del día siguiente).\n"
-                "- Zona horaria de Madrid y cambios de hora: el tiempo real viene en segundos UTC.\n"
-                "- Trenes que no cruzan con el horario o predicciones absurdas: se separan y se vigilan con tests.")
-    with st.expander("Ver el SQL de dbt que calcula el retraso"):
-        st.code((datos.DBT_DIR / "models" / "silver" / "slv_observaciones.sql").read_text(encoding="utf-8"), language="sql")
-    ui.fabric("tablas Delta construidas con notebooks o dbt.")
+        a.html(f'<div class="tr-nota" style="--c:{ui.AMBAR}"><div class="etq">Cercanías · {ui.e(r.grupo)}</div>'
+               f'Tren <b>{int(r.tren)}</b> de la {ui.insignia(r.linea, r.color)} hacia <b>{ui.e(r.nombre)}</b>. '
+               f'Programado a las <b>{r.hora_programada:%H:%M}</b>. En la foto de las {r.capturado:%H:%M}, Renfe '
+               f'preveía que llegaría a las <b>{r.hora_prevista:%H:%M}</b>: '
+               f'<b>{ui.minutos(r.retraso_min).replace("+", "")} de retraso</b>.</div>')
+    if len(ld):
+        r = ld.iloc[0]
+        b.html(f'<div class="tr-nota" style="--c:#b8327e"><div class="etq">{ui.e(r.linea)} · {ui.e(r.recorrido)}</div>'
+               f'Tren <b>{int(r.tren)}</b> camino de <b>{ui.e(r.nombre)}</b>, programado a las '
+               f'<b>{r.hora_programada:%H:%M}</b>. En la foto de las {r.capturado:%H:%M} Renfe indicaba que llevaba '
+               f'<b>{ui.minutos(r.retraso_min).replace("+", "")} de retraso</b>.</div>')
 
-    ui.paso(4, "Oro: listo para analizar")
-    st.markdown("Puntualidad por **línea y día**, por **franja horaria** y tipo de día, y por **estación**, más la "
-                "**cobertura** de la captura. Se exportan a Parquet y CSV para Power BI.")
-    ui.fabric("el modelo semántico sobre el que se construye el informe.")
+st.subheader("Los datos sucios que hubo que resolver")
+for titulo, texto in [
+    ("Identificadores con relleno",
+     "En <span class='tr-cod'>trips.txt</span> 4 de cada 10 trenes traen el identificador con espacios al final "
+     "y no cruzaban con sus paradas: se perdían en silencio. Detectado al ver que faltaba un 40 % de llegadas."),
+    ("Un campo que no es lo que parece",
+     "En el tiempo real de AVE y Larga Distancia, el campo <span class='tr-cod'>time</span> no es la llegada "
+     "prevista: a veces cae horas antes de la propia foto. Los tests de plata lo destaparon; lo fiable es "
+     "<span class='tr-cod'>delay</span>."),
+    ("Trenes sin fecha",
+     "El tiempo real de Cercanías no dice de qué día es cada tren, y el mismo identificador circula todos los "
+     "días. Se prueba el día anterior, el mismo y el siguiente y se queda el horario que mejor encaja."),
+    ("Horas que pasan de 24",
+     "GTFS escribe <span class='tr-cod'>25:09:00</span> para la 1:09 del día siguiente, y los calendarios "
+     "cambian: hay un código de servicio por día. El horario se guarda cada día en bronce."),
+    ("Estaciones en Francia",
+     "Un test de coordenadas falló con Marsella, Aviñón y Valence: son reales (AVE Barcelona - Lyon/Marsella). "
+     "Se amplió el rango en vez de borrarlas."),
+]:
+    ui.nota(texto, titulo, ui.ROJO)
 
-    ui.paso(5, "Tests en cada ejecución")
-    st.markdown("dbt comprueba claves únicas, nulos, rangos y relaciones. En plata los fallos **paran** el "
-                "pipeline; en bronce y en las reglas de negocio solo **avisan** (pocas fotos un día, menos del "
-                "85 % del tiempo real cruzando con el horario, retrasos de más de una hora).")
-    st.page_link("paginas/calidad.py", label="Ver el resultado de los tests", icon=":material/verified:")
+st.subheader("Lo mismo en Microsoft Fabric")
+st.html('<div class="tr-tab" style="--cols:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)">'
+        '<div class="tr-fila cab"><div>Pieza</div><div>Aquí</div><div>En Fabric</div></div>' + "".join(
+            f'<div class="tr-fila"><div class="txt amb">{a}</div><div class="txt">{b}</div>'
+            f'<div class="txt dim">{c}</div></div>' for a, b, c in [
+                ("Captura cada 10 min", "GitHub Actions + Python", "Data Pipeline programado (Copy data)"),
+                ("Bronce", "Parquet en data/bronze", "Files del lakehouse"),
+                ("Plata y oro", "dbt sobre DuckDB", "Tablas Delta con notebooks o dbt"),
+                ("Tests", "tests de dbt", "Expectativas de calidad / alertas"),
+                ("Uso", "Streamlit y Power BI Desktop", "Modelo semántico + informe de Power BI"),
+            ]) + "</div>")
 
-
-pagina()
+with st.expander("Ver el SQL que cruza el tiempo real con el horario (plata)"):
+    st.code((datos.DBT_DIR / "models" / "silver" / "slv_rt.sql").read_text(encoding="utf-8"), language="sql")

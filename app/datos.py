@@ -10,11 +10,12 @@ import streamlit as st
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
-from cercanias import config  # noqa: E402
+from trenes import config  # noqa: E402
 
 DB = config.DUCKDB_PATH
 DBT_DIR = config.DBT_DIR
 DBT_TARGET = Path(os.environ.get("DBT_TARGET_PATH", DBT_DIR / "target"))
+UMBRAL = {"cercanias": 3, "ld": 5}   # minutos: igual que en dbt_project.yml
 
 
 @st.cache_data(show_spinner=False, ttl=300)
@@ -33,5 +34,9 @@ def hay_base() -> bool:
         return False
 
 
-def lineas() -> pd.DataFrame:
-    return sql("SELECT linea, color, recorrido, orden FROM silver.slv_lineas ORDER BY orden")
+def dias() -> list:
+    """Días con tiempo real de verdad (los trenes que pasan de medianoche dejan unas pocas llegadas
+    en el día siguiente: esos días no se ofrecen hasta que tienen datos propios)."""
+    d = sql("""SELECT fecha, sum(llegadas_observadas) AS n FROM gold.gld_puntualidad_linea_dia
+               GROUP BY 1 ORDER BY 1 DESC""")
+    return d[d.n >= 0.2 * d.n.max()].fecha.tolist()

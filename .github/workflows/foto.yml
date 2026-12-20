@@ -23,11 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: src/cercanias/foto.py
+          sparse-checkout: src/trenes/foto.py
           sparse-checkout-cone-mode: false
 
       - name: Foto del tiempo real
-        run: python3 src/cercanias/foto.py fotos
+        run: python3 src/trenes/foto.py fotos
 
       - uses: actions/upload-artifact@v4
         with:

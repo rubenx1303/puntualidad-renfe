@@ -35,10 +35,10 @@ jobs:
       - name: Bajar las fotos del día
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: uv run cercanias bajar-fotos
+        run: uv run trenes bajar-fotos
 
       - name: Bronce, plata y oro (horario + compactar + dbt build y tests)
-        run: uv run cercanias diario --solo-cerrados
+        run: uv run trenes diario --solo-cerrados
 
       - name: Guardar bronce en el repositorio
         if: ${{ !cancelled() }}   # aunque falle un test, el dato crudo se guarda

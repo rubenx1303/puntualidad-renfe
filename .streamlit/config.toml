@@ -8,19 +8,16 @@ port = 8502
 [client]
 toolbarMode = "minimal"
 
+# Panel de estación de noche: fondo casi negro, ámbar de los paneles LED y verde/rojo de señal
 [theme]
-base = "light"
-primaryColor = "#b91c1c"
-backgroundColor = "#f7f7f5"
-secondaryBackgroundColor = "#ffffff"
-textColor = "#111827"
-borderColor = "#e5e5e0"
-baseRadius = "6px"
+base = "dark"
+primaryColor = "#ffb81c"
+backgroundColor = "#0c0f15"
+secondaryBackgroundColor = "#151a23"
+textColor = "#ebe6da"
+borderColor = "#252d3b"
+baseRadius = "4px"
+showWidgetBorder = true
 font = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap"
+headingFont = "Big Shoulders Display:https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&display=swap"
 codeFont = "Overpass Mono:https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;600;700&display=swap"
-
-[theme.sidebar]
-backgroundColor = "#111827"
-textColor = "#e5e7eb"
-secondaryBackgroundColor = "#1f2937"
-borderColor = "#1f2937"

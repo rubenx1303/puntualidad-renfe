@@ -1,22 +1,23 @@
--- Horario programado de Madrid: una fila por día, tren y parada, con la hora real en Madrid
+-- Horario programado de las dos redes: una fila por día, tren y parada, con la hora real en Madrid
 with h as (
-    select *,
-        row_number() over (partition by fecha, trim(trip_id), trim(stop_sequence) order by _ingested_at desc) as n
-    from {{ ref('brz_horario') }}
-),
-
-rutas as (
-    select trim(route_id) as route_id, trim(route_short_name) as linea from {{ ref('brz_rutas') }}
+    select 'cercanias' as red, h.*, left(h.route_id, 2) || '-' || trim(r.route_short_name) as linea_id
+    from {{ ref('brz_horario_cercanias') }} h
+    left join {{ ref('brz_rutas_cercanias') }} r on trim(r.route_id) = h.route_id
+    union all by name
+    select 'ld' as red, h.*, h.route_id as linea_id
+    from {{ ref('brz_horario_ld') }} h
 )
 
 select
-    h.fecha,
-    trim(h.trip_id) as trip_id,
-    regexp_extract(trim(h.trip_id), '^[0-9]+[A-Z]([0-9]+)', 1) as tren,
-    r.linea,
-    trim(h.stop_id) as stop_id,
-    cast(trim(h.stop_sequence) as int) as orden_parada,
-    {{ hora_gtfs('h.fecha', 'h.arrival_time') }} as hora_programada
+    red,
+    fecha,
+    trip_id,
+    -- número comercial del tren: "1053D27307C4a" -> 27307 (Cercanías), "0019412026-12-20" -> 1941 (LD)
+    case red when 'ld' then cast(left(trip_id, 5) as int)
+             else cast(regexp_extract(trip_id, '^[0-9]+[A-Z]([0-9]+)', 1) as int) end as tren,
+    linea_id,
+    stop_id,
+    cast(stop_sequence as int) as orden_parada,
+    {{ hora_gtfs('fecha', 'coalesce(arrival_time, departure_time)') }} as hora_programada
 from h
-left join rutas r on r.route_id = trim(h.route_id)
-where h.n = 1
+qualify row_number() over (partition by red, fecha, trip_id, stop_sequence order by _ingested_at desc) = 1

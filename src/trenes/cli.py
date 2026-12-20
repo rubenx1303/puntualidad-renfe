@@ -1,4 +1,4 @@
-"""Línea de comandos: cercanias foto | compactar | horario | transform | diario"""
+"""Línea de comandos: trenes foto | compactar | horario | transform | diario | bajar-fotos"""
 
 import argparse
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(prog="cercanias", description="Puntualidad de Cercanías Madrid")
+    p = argparse.ArgumentParser(prog="trenes", description="Puntualidad de los trenes de Renfe")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("foto", help="captura una foto del tiempo real de Renfe")
     c = sub.add_parser("compactar", help="junta las fotos en bronce (un fichero por día)")

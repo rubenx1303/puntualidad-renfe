@@ -1,30 +1,18 @@
-"""Panel de puntualidad de Cercanías Madrid. Arranque: .\\run.ps1 panel  (o doble clic en "Abrir panel.cmd")."""
+"""Panel de puntualidad de los trenes de Renfe. Arranque: .\\run.ps1 panel  (o doble clic en "Abrir panel.cmd")."""
 
 import streamlit as st
 
 import ui
 
-st.set_page_config(page_title="Puntualidad Cercanías Madrid", page_icon=":material/train:", layout="wide")
+st.set_page_config(page_title="Puntualidad Renfe", page_icon=":material/train:", layout="wide",
+                   initial_sidebar_state="collapsed")
 ui.estilos()
 
-nav = st.navigation({
-    "Puntualidad": [
-        st.Page("paginas/resumen.py", title="Resumen", icon=":material/dashboard:", default=True),
-        st.Page("paginas/lineas.py", title="Por línea", icon=":material/timeline:"),
-        st.Page("paginas/estaciones.py", title="Por estación", icon=":material/location_on:"),
-    ],
-    "Proyecto": [
-        st.Page("paginas/funciona.py", title="Cómo funciona", icon=":material/route:"),
-        st.Page("paginas/calidad.py", title="Calidad del dato", icon=":material/verified:"),
-        st.Page("paginas/ejecutar.py", title="Ejecutar", icon=":material/play_circle:"),
-    ],
-})
-
-with st.sidebar:
-    st.markdown("### Cercanías Madrid")
-    st.caption("Tiempo real de Renfe cruzado con el horario oficial · DuckDB · dbt · GitHub Actions")
-    st.divider()
-    st.caption("Fuente: Renfe, datos abiertos (GTFS y GTFS-Realtime). Un tren es puntual si llega "
-               "con menos de 3 minutos de retraso.")
-
-nav.run()
+st.navigation([
+    st.Page("paginas/directo.py", title="Directo", icon=":material/radar:", default=True),
+    st.Page("paginas/cercanias.py", title="Cercanías", icon=":material/directions_railway:"),
+    st.Page("paginas/larga.py", title="AVE y Larga Distancia", icon=":material/train:"),
+    st.Page("paginas/estaciones.py", title="Estaciones", icon=":material/location_on:"),
+    st.Page("paginas/funciona.py", title="Cómo funciona", icon=":material/route:"),
+    st.Page("paginas/calidad.py", title="Calidad y datos", icon=":material/fact_check:"),
+], position="top").run()

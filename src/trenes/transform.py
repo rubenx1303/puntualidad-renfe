@@ -8,13 +8,14 @@ import duckdb
 
 from . import config
 
-GOLD_TABLES = ["gld_puntualidad_linea_dia", "gld_puntualidad_franja", "gld_puntualidad_estacion", "gld_cobertura_dia"]
+GOLD_TABLES = ["gld_puntualidad_linea_dia", "gld_puntualidad_franja", "gld_puntualidad_estacion",
+               "gld_puntualidad_corredor", "gld_trenes_dia", "gld_ultima_foto", "gld_cobertura_dia"]
 
 
 def run_dbt(*args: str) -> bool:
     """Lanza dbt en un proceso aparte (así suelta la base DuckDB al terminar)."""
     config.DUCKDB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "CER_DUCKDB_PATH": config.DUCKDB_PATH.as_posix(), "CER_BRONZE_DIR": config.BRONZE_DIR.as_posix()}
+    env = {**os.environ, "TRN_DUCKDB_PATH": config.DUCKDB_PATH.as_posix(), "TRN_BRONZE_DIR": config.BRONZE_DIR.as_posix()}
     cmd = [sys.executable, "-c", "from dbt.cli.main import cli; cli()",
            *args, "--project-dir", str(config.DBT_DIR), "--profiles-dir", str(config.DBT_DIR)]
     return subprocess.run(cmd, env=env).returncode == 0

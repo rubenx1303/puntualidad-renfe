@@ -2,11 +2,11 @@ version: 2
 
 models:
   - name: gld_puntualidad_linea_dia
-    description: Una fila por línea y día con tiempo real capturado.
+    description: Una fila por línea de Cercanías o servicio de larga distancia y día con tiempo real capturado.
     data_tests:
       - combinacion_unica:
           arguments:
-            columnas: [fecha, linea]
+            columnas: [fecha, red, grupo, linea]
     columns:
       - name: pct_puntual
         data_tests:
@@ -16,12 +16,24 @@ models:
     data_tests:
       - combinacion_unica:
           arguments:
-            columnas: [linea, tipo_dia, hora]
+            columnas: [red, grupo, linea, tipo_dia, hora]
   - name: gld_puntualidad_estacion
-    columns:
-      - name: stop_id
-        data_tests: [unique, not_null]
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [red, stop_id]
+  - name: gld_puntualidad_corredor
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [corredor, servicio]
+  - name: gld_trenes_dia
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [red, fecha, trip_id]
   - name: gld_cobertura_dia
-    columns:
-      - name: fecha
-        data_tests: [unique, not_null]
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [fecha, red]

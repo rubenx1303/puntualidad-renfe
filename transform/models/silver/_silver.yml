@@ -2,10 +2,29 @@ version: 2
 
 # En plata los tests son ERRORES: si fallan, el pipeline se para y GitHub avisa.
 models:
-  - name: slv_lineas
+  - name: slv_estaciones
     columns:
-      - name: linea
+      - name: stop_id
         data_tests: [unique, not_null]
+      - name: lat
+        data_tests:
+          - en_rango:
+              arguments: {min_value: 35.5, max_value: 46}   # península y el sur de Francia (AVE a Marsella)
+      - name: lon
+        data_tests:
+          - en_rango:
+              arguments: {min_value: -9.5, max_value: 8}
+
+  - name: slv_lineas
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [red, linea_id]
+    columns:
+      - name: grupo
+        description: Núcleo de Cercanías (Madrid, Rodalies...) o categoría (Alta velocidad, Media distancia...).
+        data_tests:
+          - not_null
       - name: color
         data_tests: [not_null]
 
@@ -13,33 +32,24 @@ models:
     data_tests:
       - combinacion_unica:
           arguments:
-            columnas: [fecha, trip_id, orden_parada]
+            columnas: [red, fecha, trip_id, orden_parada]
     columns:
       - name: hora_programada
         data_tests: [not_null]
-      - name: linea
+      - name: linea_id
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('slv_lineas')
-                field: linea
-
-  - name: slv_paradas
-    columns:
-      - name: stop_id
-        data_tests: [unique, not_null]
-      - name: lat
-        data_tests:
-          - en_rango:
-              arguments: {min_value: 39.5, max_value: 41.5}   # Comunidad de Madrid y alrededores
+                field: linea_id
 
   - name: slv_observaciones
     description: Retraso de cada tren en cada parada observada (última predicción antes de llegar).
     data_tests:
       - combinacion_unica:
           arguments:
-            columnas: [trip_id, stop_id]
+            columnas: [red, fecha, trip_id, orden_parada]
     columns:
       - name: retraso_min
         data_tests:
@@ -48,9 +58,10 @@ models:
               arguments: {min_value: -300, max_value: 300}
       - name: antelacion_min
         description: Minutos entre la foto y la llegada prevista. Cuanto menor, más fiable el retraso.
+          En AVE y LD el tren puede ir a horas de su próxima parada.
         data_tests:
           - en_rango:
-              arguments: {min_value: -5, max_value: 240}
+              arguments: {min_value: -5, max_value: 720}
               config: {severity: warn}
       - name: tipo_dia
         data_tests:
@@ -61,10 +72,11 @@ models:
         data_tests:
           - relationships:
               arguments:
-                to: ref('slv_paradas')
+                to: ref('slv_estaciones')
                 field: stop_id
 
   - name: slv_cancelaciones
-    columns:
-      - name: trip_id
-        data_tests: [unique, not_null]
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [red, fecha, trip_id]

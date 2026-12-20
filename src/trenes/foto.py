@@ -1,7 +1,7 @@
-"""Foto del tiempo real de Renfe: guarda los tres feeds tal cual, comprimidos.
+"""Foto del tiempo real de Renfe: guarda los feeds tal cual, comprimidos.
 
 Solo usa la librería estándar para que en GitHub Actions arranque en segundos
-(no hace falta instalar dependencias). Uso: python src/cercanias/foto.py <carpeta>
+(no hace falta instalar dependencias). Uso: python src/trenes/foto.py <carpeta>
 """
 
 import gzip
@@ -12,12 +12,15 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+RT = "https://gtfsrt.renfe.com"
 FEEDS = {
-    "trip_updates": "https://gtfsrt.renfe.com/trip_updates.json",
-    "vehicle_positions": "https://gtfsrt.renfe.com/vehicle_positions.json",
-    "alerts": "https://gtfsrt.renfe.com/alerts.json",
+    "trip_updates": f"{RT}/trip_updates.json",              # Cercanías: próxima parada y hora prevista
+    "vehicle_positions": f"{RT}/vehicle_positions.json",    # Cercanías: posición
+    "trip_updates_LD": f"{RT}/trip_updates_LD.json",        # AVE, LD y MD: incluye el retraso
+    "vehicle_positions_LD": f"{RT}/vehicle_positions_LD.json",
+    "alerts": f"{RT}/alerts.json",                          # incidencias y avisos
 }
-AGENTE = "cercanias-madrid (proyecto de portfolio, datos abiertos)"
+AGENTE = "puntualidad-renfe (proyecto de portfolio, datos abiertos)"
 
 
 def descargar(url: str, intentos: int = 3):
@@ -42,15 +45,16 @@ def capturar(carpeta: Path) -> Path | None:
     foto = {"capturado": ahora.isoformat(timespec="seconds")}
     for nombre, url in FEEDS.items():
         foto[nombre] = descargar(url)
-    if foto["trip_updates"] is None:
-        print("Sin trip_updates: no se guarda la foto", file=sys.stderr)
+    if foto["trip_updates"] is None and foto["trip_updates_LD"] is None:
+        print("Sin tiempo real: no se guarda la foto", file=sys.stderr)
         return None
     carpeta.mkdir(parents=True, exist_ok=True)
     destino = carpeta / f"{ahora:%Y%m%dT%H%M%SZ}.json.gz"
     with gzip.open(destino, "wt", encoding="utf-8") as f:
         json.dump(foto, f, ensure_ascii=False, separators=(",", ":"))
-    n = len(foto["trip_updates"].get("entity", []))
-    print(f"Foto {destino.name}: {n} trenes, {destino.stat().st_size // 1024} KB")
+    n = {k: len((foto[k] or {}).get("entity", [])) for k in ("trip_updates", "trip_updates_LD")}
+    print(f"Foto {destino.name}: {n['trip_updates']} trenes de Cercanías, {n['trip_updates_LD']} de AVE/LD/MD, "
+          f"{destino.stat().st_size // 1024} KB")
     return destino
 
 

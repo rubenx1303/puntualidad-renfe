@@ -9,7 +9,7 @@
 # Entorno de Python, base DuckDB y temporales de dbt van a $LocalDir (disco interno).
 # La caché de descargas de uv va al disco externo si está conectado.
 
-$LocalDir = 'C:\dev\cercanias-madrid'
+$LocalDir = 'C:\dev\puntualidad-renfe'
 $UvCache  = 'D:\dev\uv-cache'
 if (-not (Test-Path 'D:\')) { $UvCache = 'C:\dev\uv-cache' }
 New-Item -ItemType Directory -Force $LocalDir, $UvCache | Out-Null
@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force $LocalDir, $UvCache | Out-Null
 $env:UV_PROJECT_ENVIRONMENT = Join-Path $LocalDir '.venv'
 $env:UV_CACHE_DIR           = $UvCache
 $env:UV_LINK_MODE           = 'copy'
-$env:CER_DUCKDB_PATH        = Join-Path $LocalDir 'cercanias.duckdb'
+$env:TRN_DUCKDB_PATH        = Join-Path $LocalDir 'trenes.duckdb'
 $env:DBT_TARGET_PATH        = Join-Path $LocalDir 'dbt-target'
 $env:DBT_LOG_PATH           = Join-Path $LocalDir 'dbt-logs'
 $env:PYTHONUTF8             = '1'
@@ -29,7 +29,7 @@ try {
         Start-Job { Start-Sleep 4; Start-Process 'http://localhost:8502' } | Out-Null
         uv run --group panel streamlit run app/panel.py
     } else {
-        uv run --group panel cercanias @args
+        uv run --group panel trenes @args
     }
     exit $LASTEXITCODE
 } finally {
