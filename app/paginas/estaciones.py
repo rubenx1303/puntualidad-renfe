@@ -13,7 +13,7 @@ if not datos.hay_base():
 
 est = datos.sql("SELECT * FROM gold.gld_puntualidad_estacion")
 c1, c2 = st.columns([2, 1], gap="large")
-red = c1.segmented_control("Red", ["Todas", "Cercanías", "AVE y LD"], default="Todas",
+red = c1.segmented_control("Red", ["Todas", "Cercanías", "Larga y Media Distancia"], default="Todas",
                            label_visibility="collapsed") or "Todas"
 minimo = c2.slider("Mínimo de llegadas observadas", 1, 20, 2)
 f = est[est.llegadas_observadas >= minimo]
@@ -25,7 +25,7 @@ if len(f):
     f["color"] = [ui.color_retraso(m, datos.UMBRAL[r]) for m, r in zip(f.retraso_medio_min, f.red)]
     f["radio"] = f.llegadas_observadas.clip(upper=60) * 120 + 500
     f["retraso_txt"] = f.retraso_medio_min.map(ui.minutos)
-    f["red_txt"] = f.red.map({"cercanias": "Cercanías", "ld": "AVE y LD"}) + " · " + f.grupo
+    f["red_txt"] = f.red.map({"cercanias": "Cercanías", "ld": "Larga y Media Distancia"}) + " · " + f.grupo
     capa = pdk.Layer("ScatterplotLayer", f, get_position=["lon", "lat"], get_fill_color="color",
                      get_radius="radio", radius_min_pixels=3, radius_max_pixels=22, pickable=True,
                      opacity=.85, stroked=True, get_line_color=[12, 15, 21], line_width_min_pixels=1)
@@ -35,7 +35,7 @@ if len(f):
                          "Retraso medio: <b>{retraso_txt}</b> · {llegadas_observadas} llegadas",
                  "style": {"background": "#05070a", "color": "#ebe6da", "font-family": "Overpass",
                            "border": "1px solid #252d3b", "font-size": "13px"}}), height=600)
-    ui.leyenda("en hora (Cercanías &lt; 3 min, AVE y LD &lt; 5 min)")
+    ui.leyenda("en hora (Cercanías &lt; 3 min, Larga y Media Distancia &lt; 5 min)")
 
     st.subheader("Todas las estaciones")
     tabla = f.sort_values("retraso_medio_min", ascending=False)[

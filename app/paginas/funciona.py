@@ -18,7 +18,7 @@ if datos.hay_base():
     """).iloc[0].to_dict()
 
 paradas = [
-    ("#8b93a3", "Renfe", "5 ficheros abiertos: tiempo real de Cercanías y de AVE/LD, posiciones y avisos"),
+    ("#8b93a3", "Renfe", "5 ficheros abiertos: tiempo real de Cercanías y de Larga y Media Distancia, posiciones y avisos"),
     ("#8b93a3", "Fotos", f"cada 10 min en GitHub Actions · {ui.miles(n.get('fotos'))} guardadas"),
     ("#b87333", "Bronce", f"Parquet, un fichero por día · {ui.miles(n.get('bronce'))} filas"),
     ("#c0c7d2", "Plata", f"retraso de cada llegada · {ui.miles(n.get('plata'))} llegadas"),
@@ -37,7 +37,7 @@ with a:
             "<i>artifact</i>, que GitHub borra a los 3 días. Así el repositorio no se llena de fotos sueltas.",
             "1 · Fotos", "#8b93a3")
     ui.nota("Cada noche otro workflow junta las fotos del día en un Parquet por día, descarga los dos "
-            "horarios oficiales (Cercanías y AVE/LD, unos 16 MB) y guarda el de cada fecha. Todo tal cual "
+            "horarios oficiales (Cercanías y Larga/Media Distancia, unos 16 MB) y guarda el de cada fecha. Todo tal cual "
             "llega: si algo falla después, se reconstruye desde aquí.", "2 · Bronce", "#b87333")
 with b:
     ui.nota("dbt cruza cada foto con el horario: qué tren es, de qué día y qué parada le toca. Se queda la "

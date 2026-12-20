@@ -23,37 +23,34 @@ dias = datos.dias()
 c1, _ = st.columns([1, 3])
 dia = c1.selectbox("Día", dias, format_func=ui.fecha_larga, label_visibility="collapsed")
 
-# ---------- señales del día ----------
-ld = datos.sql("""SELECT red,
+# ---------- señales del día: Cercanías y las tres categorías de largo recorrido ----------
+cat = datos.sql("""SELECT CASE red WHEN 'cercanias' THEN 'Cercanías' ELSE grupo END AS cat,
         sum(llegadas_observadas) AS llegadas,
         sum(pct_puntual * llegadas_observadas) / nullif(sum(llegadas_observadas), 0) AS puntual,
-        sum(retraso_medio_min * llegadas_observadas) / nullif(sum(llegadas_observadas), 0) AS retraso,
         sum(trenes_observados) AS vistos, sum(trenes_programados) AS programados,
         sum(trenes_cancelados) AS cancelados
-    FROM gold.gld_puntualidad_linea_dia WHERE fecha = ? GROUP BY red""", (dia,)).set_index("red")
-
-
-def v(red, col):
-    return ld.loc[red, col] if red in ld.index else None
-
-
-ui.senales([
-    ("Cercanías puntuales", ui.num(v("cercanias", "puntual")), "%",
-     f"llegan con menos de 3 min · {ui.miles(v('cercanias', 'llegadas'))} llegadas", ui.VERDE),
-    ("AVE y LD puntuales", ui.num(v("ld", "puntual")), "%",
-     f"llegan con menos de 5 min · {ui.miles(v('ld', 'llegadas'))} llegadas", "#b8327e"),
-    ("Trenes vistos", ui.miles(ld.vistos.sum()), "",
-     f"de {ui.miles(ld.programados.sum())} programados ese día", ui.AMBAR),
-    ("Cancelados", ui.miles(ld.cancelados.sum()), "",
-     f"{ui.miles(v('cercanias', 'cancelados') or 0)} de Cercanías · {ui.miles(v('ld', 'cancelados') or 0)} de LD",
-     ui.ROJO),
-])
+    FROM gold.gld_puntualidad_linea_dia WHERE fecha = ? GROUP BY 1""", (dia,)).set_index("cat")
+COLOR_CAT = {"Cercanías": ui.VERDE, "Alta velocidad": "#6b2c91", "Larga distancia": "#0f766e",
+             "Media distancia": "#d9731a"}
+UMBRAL_TXT = {"Cercanías": "menos de 3 min"}
+items = []
+for c, color in COLOR_CAT.items():
+    if c in cat.index:
+        r = cat.loc[c]
+        items.append((c, ui.num(r.puntual), "%" if r.puntual == r.puntual else "",
+                      f"puntuales ({UMBRAL_TXT.get(c, 'menos de 5 min')}) · {ui.miles(r.llegadas or 0)} llegadas",
+                      color))
+items.append(("Trenes vistos", ui.miles(cat.vistos.sum()), "",
+              f"de {ui.miles(cat.programados.sum())} programados · {ui.miles(cat.cancelados.sum())} cancelados",
+              ui.AMBAR))
+ui.senales(items)
 
 # ---------- mapa en directo ----------
 st.subheader("Dónde estaba cada tren en la última foto")
-redes = st.pills("Red", ["Cercanías", "AVE y LD"], selection_mode="multi", default=["Cercanías", "AVE y LD"],
+redes = st.pills("Red", ["Cercanías", "Larga y Media Distancia"], selection_mode="multi",
+                 default=["Cercanías", "Larga y Media Distancia"],
                  label_visibility="collapsed")
-cod = {"Cercanías": "cercanias", "AVE y LD": "ld"}
+cod = {"Cercanías": "cercanias", "Larga y Media Distancia": "ld"}
 f = foto[foto.red.isin([cod[r] for r in redes or []])].copy()
 if len(f):
     f["color"] = [ui.color_retraso(m, datos.UMBRAL[r]) for m, r in zip(f.retraso_min, f.red)]
@@ -72,7 +69,7 @@ if len(f):
                  "style": {"background": "#05070a", "color": "#ebe6da", "font-family": "Overpass",
                            "border": "1px solid #252d3b", "font-size": "13px"}}),
         height=560)
-    ui.leyenda("en hora (Cercanías &lt; 3 min, AVE y LD &lt; 5 min)")
+    ui.leyenda("en hora (Cercanías &lt; 3 min, Larga y Media Distancia &lt; 5 min)")
 else:
     ui.nota("No hay posiciones para esa selección.")
 

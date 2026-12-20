@@ -82,13 +82,13 @@ O doble clic en **Abrir panel.cmd**.
 
 ## Panel
 
-Tema oscuro inspirado en los paneles de llegadas de las estaciones:
+Página clara de andén; los paneles de llegadas, el reloj y el mapa van oscuros, como las pantallas de una estación:
 
 - **Directo:** mapa de España con cada tren de la última foto coloreado por su retraso, las llegadas con más
   retraso del día y la puntualidad de cada núcleo y servicio.
 - **Cercanías:** por núcleo, cada línea con su color oficial, mapa de calor línea × hora, estaciones donde más
   retraso se acumula y avisos de Renfe.
-- **AVE y Larga Distancia:** puntualidad por servicio y por corredor (Madrid - Barcelona, Madrid - Sevilla…) y
+- **Larga y Media Distancia:** alta velocidad, larga y media distancia por separado, puntualidad por servicio y por corredor (Madrid - Barcelona, Madrid - Sevilla…) y
   los peores viajes.
 - **Estaciones:** mapa y tabla con el retraso medio de llegada.
 - **Cómo funciona:** el pipeline dibujado como una línea de metro, un dato real de principio a fin y los datos

@@ -67,7 +67,7 @@ if len(fr):
         x=alt.X("hora:O", title="hora programada de llegada", scale=alt.Scale(domain=list(range(24))),
                 axis=alt.Axis(labelAngle=0)),
         y=alt.Y("linea:N", title=None, sort=orden))
-    calor = base.mark_rect(cornerRadius=2, stroke="#0c0f15", strokeWidth=2).encode(
+    calor = base.mark_rect(cornerRadius=2, stroke="#efede7", strokeWidth=2).encode(
         color=alt.Color("retraso:Q", scale=ui.ESCALA_RETRASO, title="retraso medio (min)",
                         legend=alt.Legend(gradientLength=260)),
         tooltip=[alt.Tooltip("linea:N", title="Línea"), alt.Tooltip("hora:O", title="Hora"),

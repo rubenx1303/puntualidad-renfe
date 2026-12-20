@@ -11,7 +11,7 @@ ui.estilos()
 st.navigation([
     st.Page("paginas/directo.py", title="Directo", icon=":material/radar:", default=True),
     st.Page("paginas/cercanias.py", title="Cercanías", icon=":material/directions_railway:"),
-    st.Page("paginas/larga.py", title="AVE y Larga Distancia", icon=":material/train:"),
+    st.Page("paginas/larga.py", title="Larga y Media Distancia", icon=":material/train:"),
     st.Page("paginas/estaciones.py", title="Estaciones", icon=":material/location_on:"),
     st.Page("paginas/funciona.py", title="Cómo funciona", icon=":material/route:"),
     st.Page("paginas/calidad.py", title="Calidad y datos", icon=":material/fact_check:"),

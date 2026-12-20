@@ -43,7 +43,7 @@ else:
 if datos.hay_base():
     st.subheader("Cobertura de la captura")
     cob = datos.sql("SELECT * FROM gold.gld_cobertura_dia ORDER BY fecha DESC, red")
-    cob["red"] = cob.red.map({"cercanias": "Cercanías", "ld": "AVE y LD"})
+    cob["red"] = cob.red.map({"cercanias": "Cercanías", "ld": "Larga y Media Distancia"})
     st.dataframe(cob, hide_index=True, width="stretch", column_config={
         "fecha": st.column_config.DateColumn("Día", format="DD/MM/YYYY"), "red": "Red", "fotos": "Fotos",
         "trenes_programados": "Programados", "trenes_observados": "Vistos",
