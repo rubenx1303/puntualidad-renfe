@@ -1,0 +1,7 @@
+cercanias:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('CER_DUCKDB_PATH', '../warehouse/cercanias.duckdb') }}"
+      threads: 4

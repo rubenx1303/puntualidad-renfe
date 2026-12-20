@@ -1,0 +1,54 @@
+# Cada noche: horario oficial + fotos del día -> bronce, y dbt construye plata y oro con sus tests.
+# Equivale al pipeline programado de un lakehouse de Fabric. Coste: 0 €.
+name: diario
+
+on:
+  schedule:
+    - cron: "20 3 * * *"   # 4:20 en Madrid (invierno), cuando ya no circulan trenes
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # guarda el bronce nuevo en el repositorio
+  actions: read     # lee los artifacts con las fotos
+
+concurrency:
+  group: diario
+  cancel-in-progress: false
+
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      TZ: Europe/Madrid
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Instalar dependencias
+        run: uv sync --locked
+
+      - name: Bajar las fotos del día
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run cercanias bajar-fotos
+
+      - name: Bronce, plata y oro (horario + compactar + dbt build y tests)
+        run: uv run cercanias diario --solo-cerrados
+
+      - name: Guardar bronce en el repositorio
+        if: ${{ !cancelled() }}   # aunque falle un test, el dato crudo se guarda
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/bronze
+          if git diff --cached --quiet; then
+            echo "Sin datos nuevos"
+          else
+            git commit -m "datos: $(date +'%Y-%m-%d')"
+            git push
+          fi

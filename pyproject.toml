@@ -1,0 +1,26 @@
+[project]
+name = "cercanias-madrid"
+version = "0.1.0"
+description = "Puntualidad de Cercanías Madrid: tiempo real de Renfe cruzado con el horario oficial (bronce, plata y oro)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "duckdb>=1.1",
+    "dbt-duckdb>=1.9",
+    "requests>=2.32",
+]
+
+[project.scripts]
+cercanias = "cercanias.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9.0,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+panel = [
+    "streamlit>=1.68.0",
+]
+
+[tool.uv.build-backend]
+module-name = "cercanias"

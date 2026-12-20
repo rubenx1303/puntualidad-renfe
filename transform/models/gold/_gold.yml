@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: gld_puntualidad_linea_dia
+    description: Una fila por línea y día con tiempo real capturado.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [fecha, linea]
+    columns:
+      - name: pct_puntual
+        data_tests:
+          - en_rango:
+              arguments: {min_value: 0, max_value: 100}
+  - name: gld_puntualidad_franja
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [linea, tipo_dia, hora]
+  - name: gld_puntualidad_estacion
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+  - name: gld_cobertura_dia
+    columns:
+      - name: fecha
+        data_tests: [unique, not_null]

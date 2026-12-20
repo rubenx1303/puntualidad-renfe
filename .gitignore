@@ -1,0 +1,27 @@
+# Entorno y temporales
+.venv/
+.local/
+__pycache__/
+*.pyc
+
+# Fotos sueltas del tiempo real (en GitHub viven como artifacts; bronce guarda el día compactado)
+data/fotos/
+
+# Oro y base de datos: se regeneran desde bronce
+data/gold/
+warehouse/
+*.duckdb
+*.duckdb.wal
+
+# dbt
+transform/target/
+transform/logs/
+transform/dbt_packages/
+transform/.user.yml
+logs/
+
+# Notas personales
+privado/
+
+.env
+*.tmp

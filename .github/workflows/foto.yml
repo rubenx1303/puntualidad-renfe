@@ -1,0 +1,38 @@
+# Foto del tiempo real de Renfe cada 10 minutos mientras hay trenes (de 5:00 a 1:00 en Madrid).
+# Solo descarga tres JSON con Python de serie (sin instalar nada) y los guarda como artifact
+# durante 3 días; cada noche el workflow "diario" los junta en bronce.
+# Coste: 0 €. En repositorio público los minutos y los artifacts son gratis.
+name: foto
+
+on:
+  schedule:
+    - cron: "*/10 0,4-23 * * *"   # hora UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foto
+  cancel-in-progress: false
+
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: src/cercanias/foto.py
+          sparse-checkout-cone-mode: false
+
+      - name: Foto del tiempo real
+        run: python3 src/cercanias/foto.py fotos
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foto-${{ github.run_id }}
+          path: fotos/
+          retention-days: 3
+          compression-level: 0   # ya van comprimidas
+          if-no-files-found: error

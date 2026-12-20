@@ -1,0 +1,70 @@
+version: 2
+
+# En plata los tests son ERRORES: si fallan, el pipeline se para y GitHub avisa.
+models:
+  - name: slv_lineas
+    columns:
+      - name: linea
+        data_tests: [unique, not_null]
+      - name: color
+        data_tests: [not_null]
+
+  - name: slv_horario
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [fecha, trip_id, orden_parada]
+    columns:
+      - name: hora_programada
+        data_tests: [not_null]
+      - name: linea
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('slv_lineas')
+                field: linea
+
+  - name: slv_paradas
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+      - name: lat
+        data_tests:
+          - en_rango:
+              arguments: {min_value: 39.5, max_value: 41.5}   # Comunidad de Madrid y alrededores
+
+  - name: slv_observaciones
+    description: Retraso de cada tren en cada parada observada (última predicción antes de llegar).
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [trip_id, stop_id]
+    columns:
+      - name: retraso_min
+        data_tests:
+          - not_null
+          - en_rango:
+              arguments: {min_value: -300, max_value: 300}
+      - name: antelacion_min
+        description: Minutos entre la foto y la llegada prevista. Cuanto menor, más fiable el retraso.
+        data_tests:
+          - en_rango:
+              arguments: {min_value: -5, max_value: 240}
+              config: {severity: warn}
+      - name: tipo_dia
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Laborable, Sábado, Domingo]
+      - name: stop_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('slv_paradas')
+                field: stop_id
+
+  - name: slv_cancelaciones
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]

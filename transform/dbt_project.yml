@@ -1,0 +1,27 @@
+name: cercanias
+version: "1.0.0"
+profile: cercanias
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+flags:
+  send_anonymous_usage_stats: false  # sin telemetría hacia dbt Labs
+
+vars:
+  zona: "Europe/Madrid"
+  umbral_puntual_min: 3   # un tren es puntual si llega con menos de 3 minutos de retraso
+  retraso_max_min: 300    # más de 5 horas de retraso es un error del dato, no un retraso
+
+models:
+  cercanias:
+    bronze:
+      +schema: bronze
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table
+    gold:
+      +schema: gold
+      +materialized: table

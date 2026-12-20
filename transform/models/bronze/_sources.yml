@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: bronce
+    description: Ficheros Parquet de data/bronze, tal cual llegan de Renfe.
+    config:
+      meta:
+        external_location: "read_parquet('{{ env_var(\"CER_BRONZE_DIR\") }}/{name}/*.parquet', union_by_name = true)"
+    tables:
+      - name: viajes_rt
+        description: Tiempo real (trip_updates). Una fila por tren y foto con su próxima parada y la hora prevista.
+      - name: posiciones
+        description: Tiempo real (vehicle_positions). Posición de cada tren en cada foto.
+      - name: avisos
+        description: Incidencias y avisos (alerts), una vez por día con su primera y última aparición.
+      - name: horario
+        description: Horario oficial de Madrid (GTFS stop_times + trips), un fichero por día de servicio.
+      - name: rutas
+        config:
+          meta:
+            external_location: "read_parquet('{{ env_var(\"CER_BRONZE_DIR\") }}/gtfs/rutas.parquet')"
+      - name: paradas
+        config:
+          meta:
+            external_location: "read_parquet('{{ env_var(\"CER_BRONZE_DIR\") }}/gtfs/paradas.parquet')"

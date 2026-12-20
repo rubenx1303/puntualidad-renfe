@@ -1,0 +1,26 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true
+port = 8502
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#b91c1c"
+backgroundColor = "#f7f7f5"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#111827"
+borderColor = "#e5e5e0"
+baseRadius = "6px"
+font = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap"
+codeFont = "Overpass Mono:https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;600;700&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#111827"
+textColor = "#e5e7eb"
+secondaryBackgroundColor = "#1f2937"
+borderColor = "#1f2937"

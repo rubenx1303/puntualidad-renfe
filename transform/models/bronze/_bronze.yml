@@ -1,0 +1,17 @@
+version: 2
+
+# En bronce los tests solo AVISAN: el dato es el que manda Renfe y se guarda igual.
+models:
+  - name: brz_viajes_rt
+    columns:
+      - name: trip_id
+        data_tests:
+          - not_null: {config: {severity: warn}}
+      - name: capturado
+        data_tests:
+          - not_null
+  - name: brz_horario
+    columns:
+      - name: arrival_time
+        data_tests:
+          - not_null: {config: {severity: warn}}
