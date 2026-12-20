@@ -8,14 +8,14 @@ port = 8502
 [client]
 toolbarMode = "minimal"
 
-# Andén de día: gris cálido y blanco; las pantallas de estación (paneles, reloj, mapa) van oscuras
+# Panel de estación de noche: azul marino, ámbar de los paneles LED y verde/rojo de señal
 [theme]
-base = "light"
-primaryColor = "#d98600"
-backgroundColor = "#efede7"
-secondaryBackgroundColor = "#ffffff"
-textColor = "#161a22"
-borderColor = "#dcd8ce"
+base = "dark"
+primaryColor = "#ffb81c"
+backgroundColor = "#0d1b2e"
+secondaryBackgroundColor = "#13233a"
+textColor = "#eef1f5"
+borderColor = "#263a59"
 baseRadius = "4px"
 showWidgetBorder = true
 font = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap"

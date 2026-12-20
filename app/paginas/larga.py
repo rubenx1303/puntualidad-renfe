@@ -93,7 +93,7 @@ fr = datos.sql(f"""SELECT linea AS servicio, hora,
     WHERE red = 'ld' {filtro} GROUP BY linea, hora""")
 if len(fr):
     colores = srv[srv.servicio.isin(fr.servicio)]
-    graf = alt.Chart(fr).mark_circle(opacity=.9, stroke="#ffffff", strokeWidth=1).encode(
+    graf = alt.Chart(fr).mark_circle(opacity=.9, stroke="#0d1b2e", strokeWidth=1).encode(
         x=alt.X("hora:Q", title="hora programada de llegada", scale=alt.Scale(domain=[0, 24]),
                 axis=alt.Axis(tickCount=12)),
         y=alt.Y("retraso:Q", title="retraso medio (min)"),

@@ -28,7 +28,7 @@ if fichero.exists():
     if len(df):
         ui.senales([
             ("Tests", str(len(df)), "", f"última ejecución {res['metadata']['generated_at'][:16].replace('T', ' ')} UTC",
-             "#8b93a3"),
+             "#8fa0b8"),
             ("Correctos", str((df.Resultado == "Correcto").sum()), "", "sin nada que revisar", ui.VERDE),
             ("Avisos", str((df.Resultado == "Aviso").sum()), "", "anotados, no paran nada", ui.AMBAR),
             ("Errores", str((df.Resultado == "Error").sum()), "", "paran el pipeline", ui.ROJO),

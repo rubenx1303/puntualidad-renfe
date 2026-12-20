@@ -82,7 +82,7 @@ O doble clic en **Abrir panel.cmd**.
 
 ## Panel
 
-Página clara de andén; los paneles de llegadas, el reloj y el mapa van oscuros, como las pantallas de una estación:
+Tema azul marino inspirado en los paneles de llegadas de las estaciones, con el ámbar de los LED:
 
 - **Directo:** mapa de España con cada tren de la última foto coloreado por su retraso, las llegadas con más
   retraso del día y la puntualidad de cada núcleo y servicio.

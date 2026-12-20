@@ -61,13 +61,13 @@ if len(f):
     f["proxima"] = f.proxima_parada.fillna("—")
     capa = pdk.Layer("ScatterplotLayer", f, get_position=["lon", "lat"], get_fill_color="color",
                      get_radius="radio", radius_min_pixels=3, radius_max_pixels=14, pickable=True,
-                     stroked=True, get_line_color=[12, 15, 21], line_width_min_pixels=1, opacity=0.95)
+                     stroked=True, get_line_color=[13, 27, 46], line_width_min_pixels=1, opacity=0.95)
     st.pydeck_chart(pdk.Deck(
         layers=[capa], map_style="dark",
         initial_view_state=pdk.ViewState(latitude=40.0, longitude=-3.4, zoom=5.1),
         tooltip={"html": "<b>{nombre}</b><br/>{destino}<br/>Próxima parada: {proxima}<br/>Retraso: <b>{retraso_txt}</b>",
-                 "style": {"background": "#05070a", "color": "#ebe6da", "font-family": "Overpass",
-                           "border": "1px solid #252d3b", "font-size": "13px"}}),
+                 "style": {"background": "#081324", "color": "#eef1f5", "font-family": "Overpass",
+                           "border": "1px solid #263a59", "font-size": "13px"}}),
         height=560)
     ui.leyenda("en hora (Cercanías &lt; 3 min, Larga y Media Distancia &lt; 5 min)")
 else:

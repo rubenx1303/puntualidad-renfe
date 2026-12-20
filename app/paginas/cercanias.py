@@ -35,7 +35,7 @@ peor = lin.dropna(subset=["puntual"]).sort_values("puntual").head(1)
 ui.senales([
     ("Puntuales", ui.num(pp), "%", f"{ui.miles(tot)} llegadas observadas", ui.VERDE),
     ("Retraso medio", ui.num(rm), "min", "en cada llegada", ui.AMBAR),
-    ("Trenes vistos", ui.miles(lin.vistos.sum()), "", f"de {ui.miles(lin.programados.sum())} programados", "#8b93a3"),
+    ("Trenes vistos", ui.miles(lin.vistos.sum()), "", f"de {ui.miles(lin.programados.sum())} programados", "#8fa0b8"),
     ("Línea que peor llega", peor.linea.iloc[0] if len(peor) else "—", "",
      f"{ui.num(peor.puntual.iloc[0], 0)} % puntual" if len(peor) else "", peor.color.iloc[0] if len(peor) else ui.ROJO),
 ])
@@ -67,7 +67,7 @@ if len(fr):
         x=alt.X("hora:O", title="hora programada de llegada", scale=alt.Scale(domain=list(range(24))),
                 axis=alt.Axis(labelAngle=0)),
         y=alt.Y("linea:N", title=None, sort=orden))
-    calor = base.mark_rect(cornerRadius=2, stroke="#efede7", strokeWidth=2).encode(
+    calor = base.mark_rect(cornerRadius=2, stroke="#0d1b2e", strokeWidth=2).encode(
         color=alt.Color("retraso:Q", scale=ui.ESCALA_RETRASO, title="retraso medio (min)",
                         legend=alt.Legend(gradientLength=260)),
         tooltip=[alt.Tooltip("linea:N", title="Línea"), alt.Tooltip("hora:O", title="Hora"),

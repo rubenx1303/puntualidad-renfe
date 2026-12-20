@@ -18,8 +18,8 @@ if datos.hay_base():
     """).iloc[0].to_dict()
 
 paradas = [
-    ("#8b93a3", "Renfe", "5 ficheros abiertos: tiempo real de Cercanías y de Larga y Media Distancia, posiciones y avisos"),
-    ("#8b93a3", "Fotos", f"cada 10 min en GitHub Actions · {ui.miles(n.get('fotos'))} guardadas"),
+    ("#8fa0b8", "Renfe", "5 ficheros abiertos: tiempo real de Cercanías y de Larga y Media Distancia, posiciones y avisos"),
+    ("#8fa0b8", "Fotos", f"cada 10 min en GitHub Actions · {ui.miles(n.get('fotos'))} guardadas"),
     ("#b87333", "Bronce", f"Parquet, un fichero por día · {ui.miles(n.get('bronce'))} filas"),
     ("#c0c7d2", "Plata", f"retraso de cada llegada · {ui.miles(n.get('plata'))} llegadas"),
     ("#e2b53b", "Oro", f"puntualidad por línea, hora y estación · {ui.miles(n.get('oro'))} filas"),
@@ -35,7 +35,7 @@ with a:
     ui.nota("Un workflow de GitHub Actions lanza cada 10 minutos un script de Python <b>sin dependencias</b> "
             "que descarga los cinco ficheros de Renfe y los guarda comprimidos (unos 15 KB) como "
             "<i>artifact</i>, que GitHub borra a los 3 días. Así el repositorio no se llena de fotos sueltas.",
-            "1 · Fotos", "#8b93a3")
+            "1 · Fotos", "#8fa0b8")
     ui.nota("Cada noche otro workflow junta las fotos del día en un Parquet por día, descarga los dos "
             "horarios oficiales (Cercanías y Larga/Media Distancia, unos 16 MB) y guarda el de cada fecha. Todo tal cual "
             "llega: si algo falla después, se reconstruye desde aquí.", "2 · Bronce", "#b87333")
