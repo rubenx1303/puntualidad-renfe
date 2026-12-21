@@ -1,6 +1,9 @@
 -- Horario programado de las dos redes: una fila por día, tren y parada, con la hora real en Madrid
 with h as (
-    select 'cercanias' as red, h.*, left(h.route_id, 2) || '-' || trim(r.route_short_name) as linea_id
+    -- si la ruta ya no está en el GTFS actual, la línea sale del propio código: "51T0215R3" -> R3
+    select 'cercanias' as red, h.*,
+           left(h.route_id, 2) || '-' || coalesce(trim(r.route_short_name),
+                                                   regexp_extract(h.route_id, '^[0-9]{2}T[0-9]{4}(.+)$', 1)) as linea_id
     from {{ ref('brz_horario_cercanias') }} h
     left join {{ ref('brz_rutas_cercanias') }} r on trim(r.route_id) = h.route_id
     union all by name

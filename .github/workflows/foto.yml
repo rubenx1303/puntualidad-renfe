@@ -1,5 +1,5 @@
 # Foto del tiempo real de Renfe cada 10 minutos mientras hay trenes (de 5:00 a 1:00 en Madrid).
-# Solo descarga tres JSON con Python de serie (sin instalar nada) y los guarda como artifact
+# Solo descarga cinco JSON con Python de serie (sin instalar nada) y los guarda como artifact
 # durante 3 días; cada noche el workflow "diario" los junta en bronce.
 # Coste: 0 €. En repositorio público los minutos y los artifacts son gratis.
 name: foto

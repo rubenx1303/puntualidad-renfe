@@ -8,6 +8,12 @@ with cer as (
         -- "Principe Pio        -Aeropuerto-T4      " -> "Principe Pio - Aeropuerto-T4"
         regexp_replace(trim(route_long_name), '\s+-\s*', ' - ', 'g') as recorrido
     from {{ ref('brz_rutas_cercanias') }}
+    union all
+    -- rutas que siguen en horarios de días anteriores pero Renfe ya quitó de su GTFS: "51T0010R2S" -> R2S
+    select distinct h.route_id, left(h.route_id, 2), regexp_extract(h.route_id, '^[0-9]{2}T[0-9]{4}(.+)$', 1),
+           null, null
+    from {{ ref('brz_horario_cercanias') }} h
+    where h.route_id not in (select trim(route_id) from {{ ref('brz_rutas_cercanias') }})
 ),
 
 lineas_cer as (

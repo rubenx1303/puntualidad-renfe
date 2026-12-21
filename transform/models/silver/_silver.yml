@@ -58,7 +58,7 @@ models:
               arguments: {min_value: -300, max_value: 300}
       - name: antelacion_min
         description: Minutos entre la foto y la llegada prevista. Cuanto menor, más fiable el retraso.
-          En AVE y LD el tren puede ir a horas de su próxima parada.
+          En Larga y Media Distancia el tren puede ir a horas de su próxima parada.
         data_tests:
           - en_rango:
               arguments: {min_value: -5, max_value: 720}

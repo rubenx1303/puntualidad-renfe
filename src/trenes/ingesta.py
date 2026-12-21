@@ -208,9 +208,12 @@ def horario(dias_atras: int = 3, dias_adelante: int = 1) -> None:
 
             con = duckdb.connect()
             try:
-                for n, destino in (("routes.txt", "rutas"), ("stops.txt", "paradas")):
-                    filas = bronze.overwrite(con, f"SELECT * FROM {csv(n)}",
-                                             config.BRONZE_DIR / "gtfs" / f"{destino}_{red}.parquet", f"renfe_gtfs_{red}")
+                # Se acumulan en vez de sustituirse: Renfe renombra rutas de vez en cuando y los horarios
+                # de días anteriores siguen usando los códigos viejos
+                for n, destino, clave in (("routes.txt", "rutas", "route_id"), ("stops.txt", "paradas", "stop_id")):
+                    filas = bronze.upsert(con, f"SELECT * FROM {csv(n)}",
+                                          config.BRONZE_DIR / "gtfs" / f"{destino}_{red}.parquet", [clave],
+                                          f"renfe_gtfs_{red}")
                     print(f"[bronce] gtfs/{destino}_{red}: {filas} filas", flush=True)
 
                 _servicio_dia(con, csv, (tmp / "calendar_dates.txt").exists())

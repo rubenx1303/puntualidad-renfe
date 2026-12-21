@@ -11,6 +11,19 @@ Bilbao, Asturias, Málaga…) y **AVE, Avlo, Euromed, Avant, Intercity y Regiona
 Arquitectura **medallion** (bronce → plata → oro) con Python, DuckDB y dbt, automatizada con GitHub Actions.
 Coste: **0 €**.
 
+![Directo: mapa con cada tren de España coloreado por su retraso, llegadas con más retraso y puntualidad por núcleo](docs/img/directo.png)
+
+<table>
+<tr>
+<td><img src="docs/img/cercanias.png" alt="Cercanías: puntualidad de cada línea y mapa de calor por hora"></td>
+<td><img src="docs/img/larga-media-distancia.png" alt="Alta velocidad, Larga y Media Distancia por separado"></td>
+</tr>
+<tr>
+<td><img src="docs/img/como-funciona.png" alt="El pipeline dibujado como una línea de metro"></td>
+<td><img src="docs/img/calidad.png" alt="Resultado de los tests de dbt y cobertura de la captura"></td>
+</tr>
+</table>
+
 ## Arquitectura
 
 ```
@@ -32,6 +45,16 @@ GTFS Cercanías + GTFS AVE/LD ── diario ─ horario_*/  ─┘        slv_li
 | Plata y oro | dbt sobre DuckDB (24 modelos) | Tablas Delta (notebooks o dbt) |
 | Tests | 34 tests de dbt (errores y avisos) | Expectativas de calidad / alertas |
 | Uso | Panel Streamlit y Power BI Desktop | Modelo semántico + informe Power BI |
+
+## Qué es una «foto»
+
+Renfe no publica un histórico: publica **solo el instante actual**, como un panel de llegadas. Cada pocos
+segundos sobrescribe unos ficheros con dónde está cada tren y cuánto retraso lleva, y lo anterior se pierde.
+
+Una **foto** es guardar una copia de esos ficheros en un momento dado, igual que hacer una captura del panel de
+llegadas de la estación. Una foto sola dice poco; **una cada 10 minutos durante todo el día** permite ver cómo
+llegó cada tren a cada parada y, comparándolo con el horario oficial, calcular la puntualidad. El reloj del
+panel indica de qué momento es la última foto.
 
 ## Cómo se calcula el retraso
 
@@ -56,6 +79,16 @@ GTFS Cercanías + GTFS AVE/LD ── diario ─ horario_*/  ─┘        slv_li
   (AVE a Francia), así que se amplió el rango en vez de borrarlas.
 - Trenes del tiempo real que no cruzan con el horario: se separan en `slv_rt_sin_horario` y un test avisa si
   bajan del 85 %.
+- **Renfe renombra rutas sin avisar.** Al actualizar su GTFS cambió los códigos de varias rutas de Rodalies y
+  de la C9 de Madrid: 3.525 paradas de días anteriores se quedaron sin línea. Lo detectó el test `not_null` de
+  `slv_horario`. Ahora las rutas se **acumulan** en bronce en vez de sustituirse, y si una falta la línea se
+  saca del propio código (`51T0215R3` → R3).
+- **Retrasos imposibles.** Un Regional apareció con `delay` de −349 minutos, casi 6 horas *antes* de su hora.
+  Lo paró el test de rango de `retraso_min`. Ningún tren llega más de una hora antes, así que esas lecturas se
+  descartan (`adelanto_max_min` en `dbt_project.yml`), igual que los retrasos de más de 5 horas.
+
+Cuando aparece un caso nuevo, dbt **para antes de publicar el oro** y el dato crudo queda guardado en bronce:
+nada se pierde, se corrige la regla y se reconstruye.
 
 ## Almacenamiento gratis y sin hinchar el repositorio
 
@@ -66,6 +99,22 @@ GTFS Cercanías + GTFS AVE/LD ── diario ─ horario_*/  ─┘        slv_li
 - Del horario solo se guardan las columnas que se usan, ordenadas y con zstd al máximo: unos 300 KB al día
   para toda España. El repositorio crece en torno a 120 MB al año.
 - Plata y oro no se versionan: se reconstruyen desde bronce en cada ejecución (unos 35 s).
+
+## Estructura del repositorio
+
+```
+src/trenes/          Python: foto del tiempo real, ingesta a bronce, CLI (trenes foto | horario | diario…)
+transform/           proyecto dbt
+  models/bronze/       vistas sobre los Parquet de data/bronze
+  models/silver/       limpieza y cruce con el horario (slv_rt es el corazón)
+  models/gold/         tablas listas para el panel y Power BI
+  seeds/               núcleos de Cercanías y servicios de Larga y Media Distancia
+  tests/               avisos de calidad (pocas fotos, retrasos extremos, cruce con el horario…)
+data/bronze/         lo único versionado: un Parquet por día y tabla
+app/                 panel Streamlit (una página por fichero en app/paginas)
+.github/workflows/   foto.yml (cada 10 min) y diario.yml (cada noche)
+docs/img/            capturas del panel
+```
 
 ## Uso en local (Windows)
 
@@ -88,8 +137,8 @@ Tema azul marino inspirado en los paneles de llegadas de las estaciones, con el 
   retraso del día y la puntualidad de cada núcleo y servicio.
 - **Cercanías:** por núcleo, cada línea con su color oficial, mapa de calor línea × hora, estaciones donde más
   retraso se acumula y avisos de Renfe.
-- **Larga y Media Distancia:** alta velocidad, larga y media distancia por separado, puntualidad por servicio y por corredor (Madrid - Barcelona, Madrid - Sevilla…) y
-  los peores viajes.
+- **Larga y Media Distancia:** alta velocidad, larga y media distancia por separado, puntualidad por
+  servicio y por corredor (Madrid - Barcelona, Madrid - Sevilla…) y los peores viajes.
 - **Estaciones:** mapa y tabla con el retraso medio de llegada.
 - **Cómo funciona:** el pipeline dibujado como una línea de metro, un dato real de principio a fin y los datos
   sucios resueltos.
@@ -97,7 +146,7 @@ Tema azul marino inspirado en los paneles de llegadas de las estaciones, con el 
 
 ## Power BI Desktop
 
-`data/gold/*.parquet` (o `.csv`) se cargan con *Obtener datos → Parquet*. Sin publicar en Power BI Service:
+Tras `.\run.ps1 diario`, `data/gold/*.parquet` se cargan con *Obtener datos → Parquet*. Sin publicar en Power BI Service:
 no hace falta licencia de pago.
 
 ## Limitaciones

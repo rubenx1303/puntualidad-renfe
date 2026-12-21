@@ -15,6 +15,7 @@ vars:
   umbral_cercanias_min: 3   # Cercanías: puntual si llega con menos de 3 minutos de retraso
   umbral_ld_min: 5          # AVE, Larga y Media Distancia: menos de 5 minutos
   retraso_max_min: 300    # más de 5 horas de retraso es un error del dato, no un retraso
+  adelanto_max_min: 60    # ningún tren llega más de una hora antes: si lo dice el dato, el dato está mal
 
 models:
   trenes:

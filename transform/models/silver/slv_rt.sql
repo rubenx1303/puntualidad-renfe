@@ -38,8 +38,10 @@ select *,
     -- qué tal encaja: Cercanías, hora prevista frente a programada; LD, llegada prevista frente a la foto
     abs(epoch(case red when 'ld' then capturado else hora_programada end) - epoch(hora_prevista)) / 60 as desfase_min
 from cruce
-where hora_programada is null
+-- un tren no llega horas antes de su hora: un "delay" muy negativo es un error del dato de Renfe
+where (red <> 'ld' or retraso_s >= -60 * {{ var('adelanto_max_min') }})
+  and (hora_programada is null
    or abs(epoch(case red when 'ld' then capturado else hora_programada end) - epoch(hora_prevista)) / 60
-      <= case red when 'ld' then 720 else {{ var('retraso_max_min') }} end
+      <= case red when 'ld' then 720 else {{ var('retraso_max_min') }} end)
 qualify row_number() over (partition by red, trip_id, stop_id, capturado
                            order by hora_programada is null, desfase_min) = 1
