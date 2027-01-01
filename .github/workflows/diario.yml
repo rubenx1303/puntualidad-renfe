@@ -1,10 +1,10 @@
-# Cada noche: horario oficial + fotos del día -> bronce, y dbt construye plata y oro con sus tests.
+# Cada día: fotos del día anterior + horario oficial -> bronce, y dbt construye plata y oro con sus tests.
 # Equivale al pipeline programado de un lakehouse de Fabric. Coste: 0 €.
 name: diario
 
 on:
   schedule:
-    - cron: "20 3 * * *"   # 4:20 en Madrid (invierno), cuando ya no circulan trenes
+    - cron: "20 3 * * *"   # GitHub la suele lanzar varias horas tarde, a media mañana
   workflow_dispatch: {}
 
 permissions:
@@ -37,7 +37,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: uv run trenes bajar-fotos
 
-      - name: Bronce, plata y oro (horario + compactar + dbt build y tests)
+      - name: Bronce, plata y oro (compactar + horario + dbt build y tests)
+        if: ${{ !cancelled() }}   # aunque no se puedan bajar las fotos, el horario de hoy hay que guardarlo
         run: uv run trenes diario --solo-cerrados
 
       - name: Guardar bronce en el repositorio

@@ -8,7 +8,7 @@
 with rt as (
     select
         red,
-        trim(trip_id) as trip_id,
+        {{ viaje_id('red', 'trip_id') }} as trip_id,
         trim(stop_id) as stop_id,
         to_timestamp(llegada) as llegada_feed,
         retraso_s,

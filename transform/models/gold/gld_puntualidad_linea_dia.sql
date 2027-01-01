@@ -2,7 +2,7 @@
 with lin as (select * from {{ ref('slv_lineas') }}),
 
 prog as (
-    select h.fecha, l.red, l.grupo, l.linea, count(distinct h.trip_id) as trenes_programados
+    select h.fecha, l.red, l.grupo, l.linea, count(distinct {{ tren_id('h.red', 'h.trip_id') }}) as trenes_programados
     from {{ ref('slv_horario') }} h join lin l using (red, linea_id)
     group by all
 ),
@@ -10,7 +10,7 @@ prog as (
 obs as (
     select o.fecha, l.red, l.grupo, l.linea,
         count(*) as llegadas_observadas,
-        count(distinct o.trip_id) as trenes_observados,
+        count(distinct {{ tren_id('o.red', 'o.trip_id') }}) as trenes_observados,
         round(avg(o.retraso_min), 2) as retraso_medio_min,
         round(median(o.retraso_min), 1) as retraso_mediana_min,
         round(quantile_cont(o.retraso_min, 0.9), 1) as retraso_p90_min,
@@ -21,7 +21,7 @@ obs as (
 ),
 
 canc as (
-    select c.fecha, l.red, l.grupo, l.linea, count(*) as trenes_cancelados
+    select c.fecha, l.red, l.grupo, l.linea, count(distinct {{ tren_id('c.red', 'c.trip_id') }}) as trenes_cancelados
     from {{ ref('slv_cancelaciones') }} c join lin l using (red, linea_id)
     group by all
 ),

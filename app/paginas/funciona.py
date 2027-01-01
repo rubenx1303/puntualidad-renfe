@@ -32,16 +32,16 @@ st.html('<div class="tr-metro">' + "".join(
 st.subheader("Paso a paso")
 a, b = st.columns(2, gap="large")
 with a:
-    ui.nota("Un workflow de GitHub Actions lanza cada 10 minutos un script de Python <b>sin dependencias</b> "
-            "que descarga los cinco ficheros de Renfe y los guarda comprimidos (unos 15 KB) como "
+    ui.nota("Un workflow de GitHub Actions deja en marcha un script de Python <b>sin dependencias</b> "
+            "que cada 10 minutos descarga los cinco ficheros de Renfe y los guarda comprimidos (hasta 35 KB) como "
             "<i>artifact</i>, que GitHub borra a los 3 días. Así el repositorio no se llena de fotos sueltas.",
             "1 · Fotos", "#8fa0b8")
-    ui.nota("Cada noche otro workflow junta las fotos del día en un Parquet por día, descarga los dos "
+    ui.nota("Cada día otro workflow junta las fotos del día en un Parquet por día, descarga los dos "
             "horarios oficiales (Cercanías y Larga/Media Distancia, unos 16 MB) y guarda el de cada fecha. Todo tal cual "
             "llega: si algo falla después, se reconstruye desde aquí.", "2 · Bronce", "#b87333")
 with b:
     ui.nota("dbt cruza cada foto con el horario: qué tren es, de qué día y qué parada le toca. Se queda la "
-            "última predicción antes de llegar y calcula el retraso. 34 tests vigilan que no haya duplicados, "
+            "última predicción antes de llegar y calcula el retraso. 36 tests vigilan que no haya duplicados, "
             "estaciones fuera de España o retrasos imposibles.", "3 · Plata", "#c0c7d2")
     ui.nota("Tablas listas para usar: puntualidad por línea y día, por hora, por estación, por corredor de "
             "AVE, cada tren con su peor retraso y dónde estaba cada uno en la última foto. Se exportan a "

@@ -17,6 +17,19 @@
     timezone('{{ var("zona") }}', {{ ts }})
 {%- endmacro %}
 
+{# Identificador estable de un viaje. En AVE, LD y MD es "0019412026-12-20": tren (00194), variante (1) y una fecha
+   que NO es la del viaje, sino la del fichero de horarios. El tiempo real y el horario guardado suelen venir de
+   ficheros de días distintos, así que con la fecha puesta casi ningún tren cruzaba. #}
+{% macro viaje_id(red, trip_id) -%}
+    case {{ red }} when 'ld' then left(trim({{ trip_id }}), 6) else trim({{ trip_id }}) end
+{%- endmacro %}
+
+{# Un tren, aunque lleve varios ramales. En AVE, LD y MD la sexta cifra es el ramal o tramo: el 622 figura como
+   Barcelona - Vigo, Barcelona - Ourense y Lleida - Vigo, y es un solo tren. Para contar trenes, sin ella. #}
+{% macro tren_id(red, trip_id) -%}
+    case {{ red }} when 'ld' then left({{ trip_id }}, 5) else {{ trip_id }} end
+{%- endmacro %}
+
 {# Línea a partir del trip_id de Cercanías: "1053D27307C4a" -> "C4a", "5153D77468R4" -> "R4" #}
 {% macro linea_de_trip(trip_id) -%}
     regexp_extract({{ trip_id }}, '[0-9]([A-Z]+[0-9]*[A-Za-z]*)$', 1)

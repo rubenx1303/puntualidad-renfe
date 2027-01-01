@@ -14,8 +14,9 @@ foto = datos.sql("SELECT * FROM gold.gld_ultima_foto")
 cap = foto.capturado.max() if len(foto) else None
 ui.cabecera(
     "Directo · toda la red de Renfe", "¿Llegan a su hora los trenes?",
-    "Cercanías de 15 núcleos, AVE, Avlo, Avant, Intercity y Regionales. Cada 10 minutos se guarda dónde "
-    "está cada tren y cuánto retraso lleva; cruzado con el horario oficial, sale la puntualidad.",
+    "Cercanías de 15 núcleos, AVE, Avlo, Avant, Intercity y Regionales. Cada 10 minutos se guarda lo que "
+    "dice Renfe de cada tren; cruzado con el horario oficial, sale la puntualidad."
+    + (" De AVE, Larga y Media Distancia, solo hasta el 29 de diciembre de 2026." if datos.ld_sin_retraso() else ""),
     reloj=f"{cap:%H:%M}" if cap is not None else "--:--",
     reloj_etq=f"Última foto · {cap:%d/%m/%Y}" if cap is not None else "Sin fotos")
 
@@ -31,17 +32,20 @@ cat = datos.sql("""SELECT CASE red WHEN 'cercanias' THEN 'Cercanías' ELSE grupo
         sum(trenes_cancelados) AS cancelados
     FROM gold.gld_puntualidad_linea_dia WHERE fecha = ? GROUP BY 1""", (dia,)).set_index("cat")
 COLOR_CAT = {"Cercanías": ui.VERDE, "Alta velocidad": "#6b2c91", "Larga distancia": "#0f766e",
-             "Media distancia": "#d9731a"}
+             "Media distancia": "#d9731a", "Otros": "#7a6a4f"}
 UMBRAL_TXT = {"Cercanías": "menos de 3 min"}
 items = []
 for c, color in COLOR_CAT.items():
-    if c in cat.index:
+    if c in cat.index and (cat.loc[c].llegadas or 0) > 0:
         r = cat.loc[c]
         items.append((c, ui.num(r.puntual), "%" if r.puntual == r.puntual else "",
                       f"puntuales ({UMBRAL_TXT.get(c, 'menos de 5 min')}) · {ui.miles(r.llegadas or 0)} llegadas",
                       color))
-items.append(("Trenes vistos", ui.miles(cat.vistos.sum()), "",
-              f"de {ui.miles(cat.programados.sum())} programados · {ui.miles(cat.cancelados.sum())} cancelados",
+con_dato = cat[cat.llegadas.fillna(0) > 0]   # si de una categoría no hay retrasos, no cuenta como «no medida»
+if not datos.sql("SELECT 1 FROM gold.gld_cobertura_dia WHERE red = 'ld' AND sin_retraso AND fecha = ?", (dia,)).empty:
+    con_dato = con_dato[con_dato.index == "Cercanías"]
+items.append(("Trenes medidos", ui.miles(con_dato.vistos.sum()), "",
+              f"de {ui.miles(con_dato.programados.sum())} programados · {ui.miles(cat.cancelados.sum())} cancelados",
               ui.AMBAR))
 ui.senales(items)
 
@@ -69,6 +73,9 @@ if len(f):
                  "style": {"background": "#081324", "color": "#eef1f5", "font-family": "Overpass",
                            "border": "1px solid #263a59", "font-size": "13px"}}),
         height=560)
+    if "Larga y Media Distancia" in (redes or []) and datos.ld_sin_retraso():
+        st.caption("Los AVE, Larga y Media Distancia salen en gris: desde el 29 de diciembre de 2026 Renfe no publica "
+                   "su retraso, solo dónde están.")
     ui.leyenda("en hora (Cercanías &lt; 3 min, Larga y Media Distancia &lt; 5 min)")
 else:
     ui.nota("No hay posiciones para esa selección.")
@@ -93,7 +100,8 @@ with izq:
             f'<div class="tr-ret {ui.clase_retraso(r.retraso_final_min, datos.UMBRAL[r.red])}">'
             f'{ui.minutos(r.retraso_final_min)}</div>'])
     ui.tablero("Llegadas con más retraso", f"{dia:%d.%m.%Y}", "54px 74px 58px minmax(0,1fr) 92px",
-               ["Salida", "Línea", "Tren", "Recorrido", "Retraso"], filas)
+               ["Salida", "Línea", "Tren", "Recorrido", "Retraso"], filas,
+               estrecho="46px 62px minmax(0,1fr) 84px")
     st.caption("Último retraso conocido de cada tren ese día. Un punto rojo parpadeante: más de 15 minutos.")
 
 with der:
@@ -106,5 +114,5 @@ with der:
               f'<div class="tr-barra"><i style="width:{r.puntual:.0f}%;background:'
               f'{ui.VERDE if r.puntual >= 80 else ui.AMBAR if r.puntual >= 50 else ui.ROJO}"></i></div>',
               f'<div class="der">{ui.num(r.puntual, 0)} %</div>'] for r in nuc.itertuples()]
-    ui.tablero("Puntualidad por núcleo y servicio", "peor arriba", "minmax(0,1.3fr) minmax(0,1fr) 52px",
+    ui.tablero("Puntualidad por núcleo y servicio", "peor arriba", "minmax(0,1.3fr) minmax(0,1fr) 76px",
                ["Núcleo / servicio", "", "Puntual"], filas)

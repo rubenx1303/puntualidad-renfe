@@ -14,13 +14,13 @@ with h as (
 select
     red,
     fecha,
-    trip_id,
+    {{ viaje_id('red', 'trip_id') }} as trip_id,
     -- número comercial del tren: "1053D27307C4a" -> 27307 (Cercanías), "0019412026-12-20" -> 1941 (LD)
-    case red when 'ld' then cast(left(trip_id, 5) as int)
-             else cast(regexp_extract(trip_id, '^[0-9]+[A-Z]([0-9]+)', 1) as int) end as tren,
+    case red when 'ld' then try_cast(left(trip_id, 5) as int)
+             else try_cast(regexp_extract(trip_id, '^[0-9]+[A-Z]([0-9]+)', 1) as int) end as tren,
     linea_id,
     stop_id,
     cast(stop_sequence as int) as orden_parada,
     {{ hora_gtfs('fecha', 'coalesce(arrival_time, departure_time)') }} as hora_programada
 from h
-qualify row_number() over (partition by red, fecha, trip_id, stop_sequence order by _ingested_at desc) = 1
+qualify row_number() over (partition by red, fecha, h.trip_id, stop_sequence order by _ingested_at desc) = 1

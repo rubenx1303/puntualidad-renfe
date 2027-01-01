@@ -56,7 +56,7 @@ h3{font-size:1.35rem!important;text-transform:uppercase;color:#c9d3e0}
   border-radius:4px;font:800 .8rem Overpass;color:#fff;letter-spacing:.02em;white-space:nowrap}
 
 /* Panel de llegadas (tablero) */
-.tr-tab{background:#081324;border:1px solid #263a59;border-radius:6px;overflow:hidden;
+.tr-tab{background:#081324;border:1px solid #263a59;border-radius:6px;overflow:hidden;container-type:inline-size;
   box-shadow:inset 0 0 0 4px #0d1b2e}
 .tr-tab .titulo{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;
   border-bottom:1px solid #1b2d48;font:700 .74rem Overpass;letter-spacing:.2em;text-transform:uppercase;color:#8fa0b8}
@@ -65,7 +65,15 @@ h3{font-size:1.35rem!important;text-transform:uppercase;color:#c9d3e0}
   border-bottom:1px solid #10203a;font-family:'Overpass Mono',monospace;font-size:.88rem;color:#eef1f5}
 .tr-fila:last-child{border-bottom:0}
 .tr-fila.cab{font:700 .66rem Overpass;letter-spacing:.16em;text-transform:uppercase;color:#62759a;padding:8px 18px}
+.tr-fila.cab>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tr-fila .amb{color:#ffb81c}
+/* si no caben dos tablas lado a lado, una debajo de otra; y en móvil se quita la columna que menos dice */
+[data-testid="stHorizontalBlock"]:has(.tr-tab){flex-wrap:wrap}
+[data-testid="stColumn"]:has(.tr-tab){min-width:min(100%,400px);flex-grow:1}
+@container (max-width:470px){
+.tr-fila{gap:8px;padding-left:12px!important;padding-right:12px!important;grid-template-columns:var(--estrecho)}
+.tr-fila.cab{letter-spacing:.06em}
+.quita3 .tr-fila>:nth-child(3),.quita5 .tr-fila>:nth-child(5){display:none}}
 .tr-fila .dim{color:#8fa0b8}
 .tr-fila .txt{font-family:Overpass;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tr-fila .der{text-align:right}
@@ -161,11 +169,13 @@ def insignia(codigo: str, color: str) -> str:
     return f'<span class="tr-ins" style="background:{e(color or "#6b7280")}">{e(codigo)}</span>'
 
 
-def tablero(titulo: str, derecha: str, cols: str, cabeza: list[str], filas: list[list[str]]) -> None:
-    """Panel de llegadas. cols: grid-template-columns; celdas ya en HTML."""
+def tablero(titulo: str, derecha: str, cols: str, cabeza: list[str], filas: list[list[str]],
+            estrecho: str = "", quita: int = 3) -> None:
+    """Panel de llegadas. cols: grid-template-columns; celdas ya en HTML.
+    estrecho: columnas para móvil, sin la número `quita`."""
     cab = "".join(f"<div>{e(c)}</div>" for c in cabeza)
     cuerpo = "".join(f'<div class="tr-fila">{"".join(f)}</div>' for f in filas)
-    st.html(f'<div class="tr-tab" style="--cols:{cols}"><div class="titulo"><span>{titulo}</span>'
+    st.html(f'<div class="tr-tab{f" quita{quita}" if estrecho else ""}" style="--cols:{cols};--estrecho:{estrecho or cols}"><div class="titulo"><span>{titulo}</span>'
             f'<b>{derecha}</b></div><div class="tr-fila cab">{cab}</div>{cuerpo}</div>')
 
 
@@ -173,7 +183,7 @@ def leyenda(umbral_txt: str = "en hora") -> None:
     st.html(f'<div class="tr-ley"><span style="--c:{VERDE}">{umbral_txt}</span>'
             f'<span style="--c:{AMBAR}">retraso de hasta 15 min</span>'
             f'<span style="--c:{ROJO}">más de 15 min</span>'
-            f'<span style="--c:{APAGADO}">sin cruzar con el horario</span></div>')
+            f'<span style="--c:{APAGADO}">sin dato de retraso</span></div>')
 
 
 def nota(texto: str, etiqueta: str = "", color: str = AMBAR) -> None:
@@ -183,7 +193,7 @@ def nota(texto: str, etiqueta: str = "", color: str = AMBAR) -> None:
 
 def sin_datos() -> None:
     nota("Todavía no hay datos. Abre <b>Calidad y datos</b> y pulsa <b>Actualizar todo</b>, "
-         "o espera a la primera ejecución nocturna en GitHub.", "Sin datos")
+         "o espera a la primera ejecución diaria en GitHub.", "Sin datos")
 
 
 def grafico(chart: alt.Chart, alto: int = 320):

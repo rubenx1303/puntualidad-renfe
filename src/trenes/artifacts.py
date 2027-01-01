@@ -1,12 +1,13 @@
 """Descarga las fotos del tiempo real que GitHub Actions guarda como artifacts (cada ~10 min).
 
-Los artifacts son temporales (3 días) y no ocupan sitio en el repositorio: cada noche se
+Los artifacts son temporales (3 días) y no ocupan sitio en el repositorio: cada día se
 juntan en un único Parquet por día en bronce.
 """
 
 import io
 import os
 import zipfile
+import zlib
 from pathlib import Path
 
 import requests
@@ -20,7 +21,7 @@ def bajar_fotos(destino: Path, prefijo: str = "foto-") -> int:
     s.headers.update({"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
                       "Accept": "application/vnd.github+json"})
     destino.mkdir(parents=True, exist_ok=True)
-    n, pagina = 0, 1
+    n, fallos, pagina = 0, 0, 1
     while True:
         r = s.get(f"{API}/repos/{repo}/actions/artifacts", params={"per_page": 100, "page": pagina}, timeout=60)
         r.raise_for_status()
@@ -30,12 +31,16 @@ def bajar_fotos(destino: Path, prefijo: str = "foto-") -> int:
         for a in lote:
             if a["expired"] or not a["name"].startswith(prefijo):
                 continue
-            z = s.get(a["archive_download_url"], timeout=120)
-            if z.status_code != 200:
-                print(f"  {a['name']}: HTTP {z.status_code}", flush=True)
-                continue
-            zipfile.ZipFile(io.BytesIO(z.content)).extractall(destino)
-            n += 1
+            try:
+                z = s.get(a["archive_download_url"], timeout=120)
+                z.raise_for_status()
+                zipfile.ZipFile(io.BytesIO(z.content)).extractall(destino)
+                n += 1
+            except (requests.RequestException, zipfile.BadZipFile, zlib.error, EOFError) as e:
+                fallos += 1   # sigue en GitHub 3 días: se vuelve a intentar mañana
+                print(f"  {a['name']} no se ha podido bajar: {type(e).__name__}", flush=True)
         pagina += 1
-    print(f"[fotos] {n} artifacts descargados de GitHub", flush=True)
+    print(f"[fotos] {n} artifacts descargados de GitHub ({fallos} fallidos)", flush=True)
+    if fallos and not n:
+        raise RuntimeError("no se ha podido bajar ninguna foto")
     return n

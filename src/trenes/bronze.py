@@ -1,4 +1,4 @@
-"""Escritura de la capa bronce: datos tal cual llegan, en Parquet, mÃ¡s metadatos de carga.
+"""Escritura de la capa bronce: datos tal cual llegan, en Parquet, más metadatos de carga.
 
 Las escrituras son idempotentes: si no hay nada nuevo, el fichero no se toca (el repo no crece)."""
 
@@ -27,7 +27,7 @@ def download(url: str, params: dict | None = None, suffix: str = "") -> Path:
     for _ in range(6):
         try:
             with SESSION.get(url, params=params, stream=True, timeout=300) as r:
-                if r.status_code == 429:  # lÃ­mite de peticiones de la API gratuita
+                if r.status_code == 429:  # límite de peticiones de la API gratuita
                     print("  la API pide esperar; reintento en 65 s", flush=True)
                     time.sleep(65)
                     last_error = "429 Too Many Requests"
@@ -60,7 +60,7 @@ def _count(con, target: Path) -> int:
 
 def _filas_nuevas(con, select_sql: str, target: Path) -> int:
     """Filas que llegan ahora y no estaban ya en el fichero (comparando solo los datos).
-    Si el esquema ha cambiado (la API aÃ±ade una columna), lo tratamos como cambio."""
+    Si el esquema ha cambiado (la API añade una columna), lo tratamos como cambio."""
     try:
         return con.execute(
             f"SELECT count(*) FROM (SELECT * FROM ({select_sql}) "
@@ -81,7 +81,7 @@ def _filas_quitadas(con, select_sql: str, target: Path) -> int:
 
 
 def overwrite(con, select_sql: str, target: Path, source: str) -> int:
-    """Sustituye el fichero entero (instantÃ¡nea completa), solo si el contenido ha cambiado."""
+    """Sustituye el fichero entero (instantánea completa), solo si el contenido ha cambiado."""
     if target.exists():
         if _filas_quitadas(con, select_sql, target) == 0 and _filas_nuevas(con, select_sql, target) == 0:
             return _count(con, target)  # sin cambios: no reescribimos (el repo no crece)
@@ -89,8 +89,8 @@ def overwrite(con, select_sql: str, target: Path, source: str) -> int:
     return _write(con, sql, target)
 
 
-def upsert(con, select_sql: str, target: Path, keys: list[str], source: str) -> int:
-    """AÃ±ade filas nuevas a un fichero y, si una clave se repite, se queda con la carga mÃ¡s reciente."""
+def upsert(con, select_sql: str, target: Path, keys: list[str], source: str, orden: str = "") -> int:
+    """Añade filas nuevas a un fichero y, si una clave se repite, se queda con la carga más reciente."""
     if target.exists() and _filas_nuevas(con, select_sql, target) == 0:
         return _count(con, target)  # nada nuevo
     new = f"SELECT *, '{source}' AS _source, TIMESTAMP '{now_utc()}' AS _ingested_at FROM ({select_sql})"
@@ -102,5 +102,6 @@ def upsert(con, select_sql: str, target: Path, keys: list[str], source: str) -> 
     sql = (
         f"SELECT * FROM ({new}) "
         f"QUALIFY row_number() OVER (PARTITION BY {', '.join(keys)} ORDER BY _ingested_at DESC) = 1"
+        + (f" ORDER BY {orden}" if orden else "")  # ordenado comprime el doble
     )
     return _write(con, sql, target)

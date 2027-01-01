@@ -43,6 +43,13 @@ ld as (
     from {{ ref('brz_rutas_ld') }} r
     left join {{ ref('slv_estaciones') }} o on o.stop_id = substr(trim(r.route_id), 1, 5)
     left join {{ ref('slv_estaciones') }} d on d.stop_id = substr(trim(r.route_id), 6, 5)
+    union all
+    -- rutas que salen en el horario pero no en la lista de rutas de Renfe
+    select distinct h.route_id, null, o.ciudad, d.ciudad
+    from {{ ref('brz_horario_ld') }} h
+    left join {{ ref('slv_estaciones') }} o on o.stop_id = substr(h.route_id, 1, 5)
+    left join {{ ref('slv_estaciones') }} d on d.stop_id = substr(h.route_id, 6, 5)
+    where h.route_id not in (select trim(route_id) from {{ ref('brz_rutas_ld') }})
 )
 
 select * from lineas_cer
@@ -50,8 +57,8 @@ union all
 select
     'ld',
     ld.route_id,
-    s.categoria,
-    coalesce(s.servicio, ld.codigo),
+    coalesce(s.categoria, 'Otros'),   -- un servicio que aún no está en la lista no para el proceso: avisa un test
+    coalesce(s.servicio, ld.codigo, 'Sin clasificar'),
     coalesce(s.color, '#6B7280'),
     ld.origen || ' - ' || ld.destino,
     -- mismo corredor en los dos sentidos, con Madrid delante cuando aparece

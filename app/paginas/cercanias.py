@@ -53,7 +53,8 @@ for r in lin.itertuples():
         f'<div class="tr-ret {ui.clase_retraso(r.retraso)}">{ui.minutos(r.retraso) if not sin else ""}</div>',
         f"<div>{barra}</div>"])
 ui.tablero(f"Líneas · {ui.e(nucleo)}", f"{len(lin)} líneas", "56px minmax(0,1fr) 88px 86px minmax(50px,150px)",
-           ["Línea", "Recorrido", "Puntual", "Retraso", ""], filas)
+           ["Línea", "Recorrido", "Puntual", "Retraso", ""], filas,
+           estrecho="44px minmax(0,1fr) 62px 76px", quita=5)
 st.caption("Retraso medio por llegada. Verde: puntual · ámbar: hasta 15 min · rojo: más de 15 min.")
 
 # ---------- mapa de calor hora x línea ----------

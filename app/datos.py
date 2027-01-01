@@ -34,9 +34,17 @@ def hay_base() -> bool:
         return False
 
 
+def ld_sin_retraso() -> bool:
+    """¿Ha dejado Renfe de publicar el retraso de AVE, Larga y Media Distancia? (último día con fotos)"""
+    d = sql("""SELECT count(retraso_s) < 0.5 * count(*) AS sin FROM bronze.brz_viajes_rt
+               WHERE red = 'ld' AND relacion = 'SCHEDULED' AND capturado >
+                   (SELECT max(capturado) - INTERVAL 1 DAY FROM bronze.brz_viajes_rt WHERE red = 'ld')""")
+    return bool(d.sin.iloc[0])
+
+
 def dias() -> list:
-    """Días con tiempo real de verdad (los trenes que pasan de medianoche dejan unas pocas llegadas
-    en el día siguiente: esos días no se ofrecen hasta que tienen datos propios)."""
-    d = sql("""SELECT fecha, sum(llegadas_observadas) AS n FROM gold.gld_puntualidad_linea_dia
-               GROUP BY 1 ORDER BY 1 DESC""")
-    return d[d.n >= 0.2 * d.n.max()].fecha.tolist()
+    """Días con fotos propias. Los trenes que pasan de medianoche dejan unas pocas llegadas en el día
+    siguiente: ese no se ofrece hasta que tiene sus fotos."""
+    return sql("""SELECT fecha FROM gold.gld_puntualidad_linea_dia
+                  WHERE fecha IN (SELECT fecha FROM gold.gld_cobertura_dia)
+                  GROUP BY 1 HAVING sum(llegadas_observadas) >= 100 ORDER BY 1 DESC""").fecha.tolist()

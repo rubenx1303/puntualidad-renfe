@@ -1,11 +1,15 @@
 """Foto del tiempo real de Renfe: guarda los feeds tal cual, comprimidos.
 
 Solo usa la librería estándar para que en GitHub Actions arranque en segundos
-(no hace falta instalar dependencias). Uso: python src/trenes/foto.py <carpeta>
+(no hace falta instalar dependencias). Uso:
+    python src/trenes/foto.py <carpeta>                  una foto
+    python src/trenes/foto.py <carpeta> --minutos 110    una cada 10 minutos durante 110 minutos
 """
 
+import argparse
 import gzip
 import json
+import math
 import sys
 import time
 import urllib.request
@@ -58,6 +62,29 @@ def capturar(carpeta: Path) -> Path | None:
     return destino
 
 
+def capturar_seguidas(carpeta: Path, minutos: float, cada: float = 10) -> int:
+    """Una foto cada `cada` minutos durante `minutos`. Si una falla, sigue con la siguiente.
+    Espera hasta el final del tramo para que el tramo siguiente mantenga el ritmo."""
+    inicio, hechas, turno = time.monotonic(), 0, 0
+    while turno * cada < minutos:
+        time.sleep(max(0, inicio + turno * cada * 60 - time.monotonic()))
+        try:
+            hechas += capturar(carpeta) is not None
+        except Exception as e:  # una foto rota no puede tirar el resto del tramo
+            print(f"  foto fallida: {e!r}", file=sys.stderr)
+        sys.stdout.flush()
+        # si Renfe tarda más de la cuenta, se salta el turno perdido en vez de hacer dos fotos juntas
+        turno = max(turno + 1, math.ceil((time.monotonic() - inicio) / (cada * 60)))
+    time.sleep(max(0, inicio + minutos * 60 - time.monotonic()))
+    print(f"{hechas} fotos en {minutos:g} minutos")
+    return hechas
+
+
 if __name__ == "__main__":
-    salida = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/fotos")
-    sys.exit(0 if capturar(salida) else 1)
+    p = argparse.ArgumentParser()
+    p.add_argument("carpeta", nargs="?", type=Path, default=Path("data/fotos"))
+    p.add_argument("--minutos", type=float, default=0, help="cuánto tiempo seguir haciendo fotos (0 = una sola)")
+    p.add_argument("--cada", type=float, default=10, help="minutos entre fotos")
+    a = p.parse_args()
+    ok = capturar_seguidas(a.carpeta, a.minutos, a.cada) if a.minutos else capturar(a.carpeta)
+    sys.exit(0 if ok else 1)

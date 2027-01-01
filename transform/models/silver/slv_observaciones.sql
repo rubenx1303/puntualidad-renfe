@@ -4,7 +4,9 @@
 with u as (
     select * from {{ ref('slv_rt') }}
     where fecha is not null
-    qualify row_number() over (partition by red, fecha, trip_id, orden_parada order by capturado desc) = 1
+    qualify row_number() over (partition by red, fecha, {{ tren_id('red', 'trip_id') }},
+                                            case red when 'ld' then stop_id else cast(orden_parada as varchar) end
+                               order by capturado desc, trip_id) = 1
 )
 
 select

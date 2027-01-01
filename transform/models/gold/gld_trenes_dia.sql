@@ -1,27 +1,34 @@
 -- Un tren, un día: su último retraso conocido, el peor y si se canceló. Para los rankings.
+-- Un tren con varios ramales es una sola fila, del primer origen al último destino.
 with obs as (
-    select red, fecha, trip_id, any_value(tren) as tren, any_value(linea_id) as linea_id,
+    select red, fecha, {{ tren_id('red', 'trip_id') }} as trip_id, any_value(tren) as tren, any_value(linea_id) as linea_id,
         count(*) as paradas_observadas,
-        arg_max(retraso_min, orden_parada) as retraso_final_min,
-        arg_max(stop_id, orden_parada) as ultima_parada,
+        arg_max(retraso_min, hora_programada) as retraso_final_min,
+        arg_max(stop_id, hora_programada) as ultima_parada,
         max(retraso_min) as retraso_max_min,
         min(hora_programada) as primera_hora_observada
     from {{ ref('slv_observaciones') }}
     group by all
 ),
+cancelados as (
+    select red, fecha, {{ tren_id('red', 'trip_id') }} as trip_id, any_value(tren) as tren, any_value(linea_id) as linea_id
+    from {{ ref('slv_cancelaciones') }}
+    group by all
+),
 viajes as (
-    select red, fecha, trip_id, min(hora_programada) as salida, max(hora_programada) as llegada,
-        arg_min(stop_id, orden_parada) as origen_id, arg_max(stop_id, orden_parada) as destino_id
+    select red, fecha, {{ tren_id('red', 'trip_id') }} as trip_id,
+        min(hora_programada) as salida, max(hora_programada) as llegada,
+        arg_min(stop_id, hora_programada) as origen_id, arg_max(stop_id, hora_programada) as destino_id
     from {{ ref('slv_horario') }}
-    where (red, fecha, trip_id) in (select (red, fecha, trip_id) from obs)
-       or (red, fecha, trip_id) in (select (red, fecha, trip_id) from {{ ref('slv_cancelaciones') }})
+    where (red, fecha, {{ tren_id('red', 'trip_id') }}) in (select (red, fecha, trip_id) from obs)
+       or (red, fecha, {{ tren_id('red', 'trip_id') }}) in (select (red, fecha, trip_id) from cancelados)
     group by all
 ),
 todo as (
     select * from (
         select red, fecha, trip_id, tren, linea_id, false as cancelado from obs
         union all
-        select red, fecha, trip_id, tren, linea_id, true from {{ ref('slv_cancelaciones') }}
+        select red, fecha, trip_id, tren, linea_id, true from cancelados
     )
     -- un tren visto circulando cuenta como circulado aunque luego aparezca cancelado
     qualify row_number() over (partition by red, fecha, trip_id order by cancelado) = 1

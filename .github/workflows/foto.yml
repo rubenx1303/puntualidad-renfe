@@ -1,12 +1,15 @@
-# Foto del tiempo real de Renfe cada 10 minutos mientras hay trenes (de 5:00 a 1:00 en Madrid).
+# Fotos del tiempo real de Renfe, una cada 10 minutos.
+# GitHub no respeta un cron tan seguido: de las ~130 ejecuciones diarias que se le pedían lanzaba 4 o 5.
+# Por eso cada ejecución se queda unas cinco horas y media haciendo fotos. Mientras hay una en marcha, la siguiente
+# espera en cola (solo una) y empieza en cuanto termina.
 # Solo descarga cinco JSON con Python de serie (sin instalar nada) y los guarda como artifact
-# durante 3 días; cada noche el workflow "diario" los junta en bronce.
+# durante 3 días; cada día el workflow "diario" los junta en bronce.
 # Coste: 0 €. En repositorio público los minutos y los artifacts son gratis.
 name: foto
 
 on:
   schedule:
-    - cron: "*/10 0,4-23 * * *"   # hora UTC
+    - cron: "*/10 * * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -14,25 +17,50 @@ permissions:
 
 concurrency:
   group: foto
-  cancel-in-progress: false
+  cancel-in-progress: false   # las que sobran en la cola salen como "cancelled": es lo esperado
 
 jobs:
   foto:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350   # el límite de GitHub es de 6 horas
     steps:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: src/trenes/foto.py
           sparse-checkout-cone-mode: false
 
-      - name: Foto del tiempo real
-        run: python3 src/trenes/foto.py fotos
-
+      # En tres tramos, subiendo lo hecho al acabar cada uno: si la máquina se cae, se pierde poco
+      - name: Fotos, primer tramo
+        timeout-minutes: 115   # si una descarga se queda colgada, se sube lo que haya
+        run: python3 src/trenes/foto.py fotos/1 --minutos 110
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
-          name: foto-${{ github.run_id }}
-          path: fotos/
+          name: foto-${{ github.run_id }}-${{ github.run_attempt }}-1
+          path: fotos/1/
           retention-days: 3
           compression-level: 0   # ya van comprimidas
-          if-no-files-found: error
+
+      - name: Fotos, segundo tramo
+        if: ${{ !cancelled() }}   # aunque Renfe no haya respondido en el tramo anterior
+        timeout-minutes: 115   # si una descarga se queda colgada, se sube lo que haya
+        run: python3 src/trenes/foto.py fotos/2 --minutos 110
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: foto-${{ github.run_id }}-${{ github.run_attempt }}-2
+          path: fotos/2/
+          retention-days: 3
+          compression-level: 0
+
+      - name: Fotos, tercer tramo
+        if: ${{ !cancelled() }}
+        timeout-minutes: 115   # si una descarga se queda colgada, se sube lo que haya
+        run: python3 src/trenes/foto.py fotos/3 --minutos 110
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: foto-${{ github.run_id }}-${{ github.run_attempt }}-3
+          path: fotos/3/
+          retention-days: 3
+          compression-level: 0
